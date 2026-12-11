@@ -1,7 +1,1161 @@
 {
   "version": 2,
   "seedRevision": 1,
-  "visits": [],
+  "visits": [
+    {
+      "id": "5bf9f39d-6c47-4030-8b69-bb5134a81dd3",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-10",
+      "startTime": "08:00",
+      "students": 61,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "475bbf6a-88bc-4620-a571-2f448a510229",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1
+      }
+    },
+    {
+      "id": "d1407340-f34e-4aec-a49e-cecca625e7f2",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-11",
+      "startTime": "08:00",
+      "students": 59,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "85c22a8e-2088-4323-9569-af3bc4b6c070",
+      "title": "Ensino Fundamental I · trilha média",
+      "programId": "fundamental-i",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-12",
+      "startTime": "08:00",
+      "students": 55,
+      "status": "concluída",
+      "notes": "Turma 23-17\nTurma 42-18\nTurma 43- 14\nRoteiro: trilha, tirolesa,playground e lanche",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "a971c9a0-1dfe-4d1c-81e5-459b1e22fb7e",
+      "title": "Formandos · 9º Ano",
+      "programId": "formandos-9o-ano",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-12",
+      "startTime": "08:00",
+      "students": 72,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c",
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1,
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "e91fdf26-a5d7-41a6-8b17-f13e33dd79ad",
+      "title": "Formandos · Ensino Médio",
+      "programId": "formandos-ensino-medio",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Ilha Verde",
+      "date": "2026-11-13",
+      "startTime": "08:00",
+      "students": 60,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [],
+      "vehicleIds": [],
+      "vehicleCounts": {}
+    },
+    {
+      "id": "81cae2d3-b150-4684-bbde-7e14549176c7",
+      "title": "Formandos · Ensino Médio",
+      "programId": "formandos-ensino-medio",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Ilha Verde",
+      "date": "2026-11-13",
+      "startTime": "08:00",
+      "students": 60,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [],
+      "vehicleIds": [],
+      "vehicleCounts": {}
+    },
+    {
+      "id": "07ca1814-9f65-4dfa-afca-386e7974fe7e",
+      "title": "Formandos · Ensino Médio",
+      "programId": "formandos-ensino-medio",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-13",
+      "startTime": "08:00",
+      "students": 60,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "c80ee5f4-df48-4916-a916-f8264e66631f",
+      "title": "Ensino Fundamental I · trilha média",
+      "programId": "fundamental-i",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-13",
+      "startTime": "13:30",
+      "students": 59,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "1c5d68fa-9deb-4ea8-a19a-9adb6ba3a668",
+      "title": "Ensino Fundamental I · trilha média",
+      "programId": "fundamental-i",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-16",
+      "startTime": "08:00",
+      "students": 55,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        },
+        {
+          "staffId": "29582f2a-8fe8-417e-9026-e52559eed899",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [],
+      "vehicleCounts": {}
+    },
+    {
+      "id": "341e7b35-316f-494c-9068-8d7339c8db99",
+      "title": "Formandos · 9º Ano",
+      "programId": "formandos-9o-ano",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-16",
+      "startTime": "13:30",
+      "students": 24,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c",
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1,
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "0df9ad19-1569-465c-a1f4-6af13c1cb7d0",
+      "title": "Ensino Fundamental II · trilha longa",
+      "programId": "fundamental-ii-viver",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-17",
+      "startTime": "08:00",
+      "students": 53,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "486baea9-ddba-45d3-a86d-de8a189a4a88",
+      "title": "Ensino Fundamental I · trilha média",
+      "programId": "fundamental-i",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-17",
+      "startTime": "13:30",
+      "students": 67,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1
+      }
+    },
+    {
+      "id": "e3bad861-1dc0-4ec5-a172-b42a950676b6",
+      "title": "Ensino Fundamental II · trilha longa",
+      "programId": "fundamental-ii-viver",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-18",
+      "startTime": "08:00",
+      "students": 59,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1
+      }
+    },
+    {
+      "id": "a662e251-779e-467e-8003-b941bd6fc357",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-18",
+      "startTime": "13:30",
+      "students": 74,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1
+      }
+    },
+    {
+      "id": "a4ffe671-9834-4008-a4ca-e1f3578d494c",
+      "title": "Ensino Fundamental I · trilha média",
+      "programId": "fundamental-i",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-19",
+      "startTime": "08:00",
+      "students": 75,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1
+      }
+    },
+    {
+      "id": "73e61bac-1d25-43ee-be09-9e7b3d44d6ba",
+      "title": "Ensino Fundamental I · trilha média",
+      "programId": "fundamental-i",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-19",
+      "startTime": "13:30",
+      "students": 94,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "hours": 4
+        },
+        {
+          "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [],
+      "vehicleCounts": {}
+    },
+    {
+      "id": "75eb815e-0dd1-498e-9efd-4e792c09548b",
+      "title": "Formandos · 9º Ano",
+      "programId": "formandos-9o-ano",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-23",
+      "startTime": "08:00",
+      "students": 45,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "5f6a7986-60ae-42ce-8de8-e916b233352e",
+      "title": "Ensino Fundamental II · trilha longa",
+      "programId": "fundamental-ii-viver",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-23",
+      "startTime": "13:30",
+      "students": 88,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1
+      }
+    },
+    {
+      "id": "57ea9f11-4aae-42e9-a80c-f2de3e54278f",
+      "title": "Formandos · Ensino Médio",
+      "programId": "formandos-ensino-medio",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-24",
+      "startTime": "13:30",
+      "students": 50,
+      "status": "concluída",
+      "notes": "Concentração para fotos/filmgens no Quiosque e passeio de Carretão até o Case Agua.",
+      "staffAssignments": [
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c",
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 3,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1,
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "d392fb9b-c7d0-40b8-9aa9-c249bfcffd44",
+      "title": "Formandos · 9º Ano",
+      "programId": "formandos-9o-ano",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-11-25",
+      "startTime": "08:30",
+      "students": 19,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "092b428b-2ce7-42ff-b2f7-3c10a8704e96",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "",
+      "schoolName": "CESI JUNIOR-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-26",
+      "startTime": "08:00",
+      "students": 8,
+      "status": "concluída",
+      "notes": "Chagda com acolhimento, caminhada pela trilha de pedra até o galinheiro, tempo para ver os animais (aves), retorno pela estrada de chão passando pelo banbuzal, parada para carinho no cavalo, lanchar, playground e tirolesa.",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 3
+      }
+    },
+    {
+      "id": "b4418d85-c316-416c-8550-c6e3b9b79f40",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "24e0e8ef-8af2-4404-86c9-08328cd88196",
+      "schoolName": "CESI JUNIOR-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-26",
+      "startTime": "13:30",
+      "students": 42,
+      "status": "concluída",
+      "notes": "Carretão,Tirolesa,Playground e lanche",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "bbae684e-2799-4f3d-8620-7fc93d55e485",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "24e0e8ef-8af2-4404-86c9-08328cd88196",
+      "schoolName": "CESI JUNIOR-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-27",
+      "startTime": "08:00",
+      "students": 19,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "5e2d9fca-95d0-4091-a26a-8689c53c9d29",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "24e0e8ef-8af2-4404-86c9-08328cd88196",
+      "schoolName": "CESI JUNIOR-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-27",
+      "startTime": "13:30",
+      "students": 32,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "69d483c2-7e2a-453c-984f-5e840a76d49f",
+      "title": "Viamópolis Junior · 3 a 4 anos",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "6ec88afd-dccf-48e0-ae1c-4d3a994febbc",
+      "schoolName": "Viamópolis Junior",
+      "site": "Case Viver",
+      "date": "2026-11-30",
+      "startTime": "13:30",
+      "students": 31,
+      "status": "concluída",
+      "notes": "Horário realizado: 13h30–17h (3h30). Foi usado um Ônibus Amarelo somente para buscar e levar as crianças.",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        },
+        {
+          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "3f48a1b1-056d-433d-b54f-427c8b3314fa",
+      "title": "Viamópolis Junior · 5 a 6 anos",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "6ec88afd-dccf-48e0-ae1c-4d3a994febbc",
+      "schoolName": "Viamópolis Junior",
+      "site": "Case Viver",
+      "date": "2026-12-01",
+      "startTime": "13:30",
+      "students": 22,
+      "status": "concluída",
+      "notes": "Horário realizado: 13h30–17h (3h30). Veículo informado: Van.",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        },
+        {
+          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca",
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1,
+        "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c": 1
+      }
+    },
+    {
+      "id": "30900701-3cf6-4a45-9056-58943b72b7dd",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-12-03",
+      "startTime": "14:00",
+      "students": 18,
+      "status": "concluída",
+      "notes": "Formandos 9ª anos,passeio com carretão em visita ao Case Agua",
+      "staffAssignments": [
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "dbad46f3-5a3d-4ee4-9873-59ab09cf2000",
+      "title": "Educação Infantil · trilha curta",
+      "programId": "educacao-infantil",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-12-04",
+      "startTime": "13:30",
+      "students": 57,
+      "status": "concluída",
+      "notes": "Trilha, Tirolesa ,Playground e Lanche",
+      "staffAssignments": [
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "hours": 4
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "hours": 4
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "hours": 4
+        },
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "hours": 4
+        },
+        {
+          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "0983bbb6-5d5a-473e-a258-be38d37930ca"
+      ],
+      "vehicleCounts": {
+        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "6a1c6e3a-8de1-4827-ab08-11ce0d94aa84",
+      "title": "Ensino Fundamental I · trilha média",
+      "programId": "fundamental-i",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-12-07",
+      "startTime": "08:00",
+      "students": 27,
+      "status": "concluída",
+      "notes": "Vencedores da Gincana-CESI",
+      "staffAssignments": [
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "d66ab1a1-b96a-44d3-af0d-5554cda52a8e",
+      "title": "Ensino Fundamental II · trilha longa",
+      "programId": "fundamental-ii-viver",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Viver",
+      "date": "2026-12-07",
+      "startTime": "14:00",
+      "students": 19,
+      "status": "concluída",
+      "notes": "Vencedores Gincana -CESI",
+      "staffAssignments": [
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
+      }
+    },
+    {
+      "id": "7a0db536-fc2d-4145-88ad-4f60aaa2b389",
+      "title": "Fundamental II / Ensino Médio · Ilha Verde",
+      "programId": "medio-ilha-verde",
+      "mode": "program",
+      "schoolId": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "schoolName": "CESI -Viamopolis",
+      "site": "Case Ilha Verde",
+      "date": "2026-12-07",
+      "startTime": "14:00",
+      "students": 19,
+      "status": "concluída",
+      "notes": "Vencedores Gincana-CESI",
+      "staffAssignments": [],
+      "vehicleIds": [],
+      "vehicleCounts": {}
+    }
+  ],
   "programs": [
     {
       "id": "educacao-infantil",
@@ -285,6 +1439,142 @@
           "kind": "shared"
         }
       ]
+    },
+    {
+      "id": "formandos-9o-ano",
+      "name": "Formandos · 9º Ano",
+      "stage": "Formandos",
+      "age": "9º Ano",
+      "site": "Case Viver",
+      "durationMinutes": 240,
+      "objective": "Cuidar e educar; reforçar o cuidado com o solo, a água e o ambiente.",
+      "introduction": "Roteiro de formatura do 9º Ano com trilha, atividades ambientais e recreação.",
+      "activities": [
+        "Acolhida, organização de pertences, banheiro e água.",
+        "Trilha longa acompanhada pela equipe com observação de plantas, insetos, aves e mamíferos quando possível.",
+        "Paradas no lago, no mirante da sanga e na ponte de madeira.",
+        "Conversa sobre ecossistema, solo, água, clima e redução de resíduos.",
+        "Registro das percepções e atividades educativas na área da figueira.",
+        "Lanche e recreação nos espaços previstos."
+      ],
+      "schedule": [
+        {
+          "id": "form9-chegada",
+          "label": "Chegada, pertences, banheiro e água",
+          "minutes": 10,
+          "kind": "shared"
+        },
+        {
+          "id": "form9-orientacao",
+          "label": "Acolhida e orientações de segurança",
+          "minutes": 10,
+          "kind": "shared"
+        },
+        {
+          "id": "form9-trilha",
+          "label": "Trilha longa e observação ambiental",
+          "minutes": 40,
+          "kind": "program"
+        },
+        {
+          "id": "form9-conversa",
+          "label": "Água, solo, clima, ecossistema e resíduos",
+          "minutes": 40,
+          "kind": "program"
+        },
+        {
+          "id": "form9-registro",
+          "label": "Registro e atividade educativa",
+          "minutes": 25,
+          "kind": "program"
+        },
+        {
+          "id": "form9-lanche",
+          "label": "Lanche e hidratação",
+          "minutes": 20,
+          "kind": "shared"
+        },
+        {
+          "id": "form9-recreacao",
+          "label": "Brincadeiras e espaços disponíveis",
+          "minutes": 75,
+          "kind": "program"
+        },
+        {
+          "id": "form9-encerramento",
+          "label": "Organização e encerramento",
+          "minutes": 20,
+          "kind": "shared"
+        }
+      ]
+    },
+    {
+      "id": "formandos-ensino-medio",
+      "name": "Formandos · Ensino Médio",
+      "stage": "Formandos",
+      "age": "Ensino Médio",
+      "site": "Case Ilha Verde",
+      "durationMinutes": 240,
+      "objective": "Cuidar, educar e celebrar a formação com experiências ambientais e produtivas.",
+      "introduction": "Roteiro de formatura do Ensino Médio pelos espaços ambientais e produtivos do complexo.",
+      "activities": [
+        "Recepção, organização de pertences, banheiro e água.",
+        "Introdução à produção de oliveiras e à ciclagem de nutrientes no solo.",
+        "Visita ao Case Agro, ao biodigestor e às leiras de adubo.",
+        "Passagem pela usina fotovoltaica e pela fábrica de água, conforme liberação da equipe.",
+        "Atividade de reflexão sobre preservação ambiental e encerramento coletivo.",
+        "Lanche e atividades recreativas nos espaços disponíveis."
+      ],
+      "schedule": [
+        {
+          "id": "formmedio-chegada",
+          "label": "Recepção, pertences, banheiro e água",
+          "minutes": 10,
+          "kind": "shared"
+        },
+        {
+          "id": "formmedio-oliveiras",
+          "label": "Oliveiras e ciclagem de nutrientes",
+          "minutes": 25,
+          "kind": "program"
+        },
+        {
+          "id": "formmedio-agro",
+          "label": "Case Agro: animais, biodigestor e adubo",
+          "minutes": 45,
+          "kind": "program"
+        },
+        {
+          "id": "formmedio-energia-agua",
+          "label": "Usina fotovoltaica e fábrica de água",
+          "minutes": 45,
+          "kind": "program"
+        },
+        {
+          "id": "formmedio-reflexao",
+          "label": "Reflexão e encerramento coletivo",
+          "minutes": 30,
+          "kind": "program"
+        },
+        {
+          "id": "formmedio-lanche",
+          "label": "Lanche e hidratação",
+          "minutes": 20,
+          "kind": "shared"
+        },
+        {
+          "id": "formmedio-recreacao",
+          "label": "Atividades recreativas disponíveis",
+          "minutes": 55,
+          "kind": "program"
+        },
+        {
+          "id": "formmedio-encerramento",
+          "label": "Organização e encerramento",
+          "minutes": 10,
+          "kind": "shared"
+        }
+      ]
     }
   ],
   "maintenance": [
@@ -329,7 +1619,44 @@
       "notes": "Exemplo inicial solicitado pelo administrador. Definir os ambientes, a equipe responsável e o prazo."
     }
   ],
-  "schools": [],
+  "schools": [
+    {
+      "id": "826c308c-d40b-4e11-9184-1faa5d3d2135",
+      "name": "CESI -Viamopolis",
+      "address": "Rua Estrada da Branquinha,239, Martinica,Viamão,RS",
+      "phone": "(51) 3446-7392",
+      "distanceViver": 2.8,
+      "distanceIlha": "",
+      "notes": ""
+    },
+    {
+      "id": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "name": "CESI-Santa Isabel",
+      "address": "Av Liberdade,1214, Bairro Santa Isabel-RS",
+      "phone": "(51) 3444-5010",
+      "distanceViver": 7.8,
+      "distanceIlha": "",
+      "notes": ""
+    },
+    {
+      "id": "24e0e8ef-8af2-4404-86c9-08328cd88196",
+      "name": "CESI JUNIOR-Santa Isabel",
+      "address": "Rua Santa Isabel, 176-Bairro Santa Isabel",
+      "phone": "(51) 3045-1400",
+      "distanceViver": 7.8,
+      "distanceIlha": "",
+      "notes": ""
+    },
+    {
+      "id": "6ec88afd-dccf-48e0-ae1c-4d3a994febbc",
+      "name": "CESI  Viamopolis Junior-Educação Infantil",
+      "address": "Estradada Branquinha,259,Viamão-RS",
+      "phone": "(51) 3493-0121",
+      "distanceViver": 2.8,
+      "distanceIlha": 2.9,
+      "notes": "Misto ,Asfalto/terra"
+    }
+  ],
   "spaces": [
     {
       "id": "79749dba-e1ec-4f9f-a675-5ecb511a055d",
@@ -488,30 +1815,6 @@
       "notes": "A proposta menciona puçás. Confirmar protocolo e autorizações; preferir observação sem captura."
     },
     {
-      "id": "82361056-897b-4be9-8a75-4e1debf63849",
-      "name": "Cola",
-      "site": "Case Viver",
-      "quantity": null,
-      "condition": "Quantidade a confirmar",
-      "notes": "Material pedagógico citado na proposta para o Ensino Fundamental II."
-    },
-    {
-      "id": "5286fd1a-d001-4fcd-a007-90d4c487ff53",
-      "name": "Folhas coletadas na trilha",
-      "site": "Case Viver",
-      "quantity": null,
-      "condition": "Quantidade a confirmar",
-      "notes": "Material pedagógico citado na proposta para o Ensino Fundamental II."
-    },
-    {
-      "id": "e722ac3b-2255-45af-9f71-fd9a2787c772",
-      "name": "Giz de cera",
-      "site": "Case Viver",
-      "quantity": null,
-      "condition": "Quantidade a confirmar",
-      "notes": "Material pedagógico citado na proposta para o Ensino Fundamental II."
-    },
-    {
       "id": "4895b384-4cba-4813-9cd8-4a3cae72e6ec",
       "name": "Papelão",
       "site": "Case Viver",
@@ -544,10 +1847,1852 @@
       "notes": "Material pedagógico citado na proposta para o Ensino Fundamental II."
     }
   ],
-  "vehicles": [],
-  "staff": [],
-  "financeItems": [],
-  "documents": [],
+  "vehicles": [
+    {
+      "id": "0983bbb6-5d5a-473e-a258-be38d37930ca",
+      "name": "Ônibus Amarelo",
+      "site": "Case Viver",
+      "capacity": 48,
+      "quantity": 3,
+      "notes": ""
+    },
+    {
+      "id": "20c9e7c1-d5a2-41ab-aef4-f49a4181b30c",
+      "name": "Van",
+      "site": "Case Viver",
+      "capacity": 24,
+      "quantity": 1,
+      "notes": ""
+    },
+    {
+      "id": "9ed49045-ef08-41dd-8808-d3fe7350b55f",
+      "name": "Carretão",
+      "site": "Case Viver",
+      "capacity": 35,
+      "quantity": 1,
+      "notes": ""
+    }
+  ],
+  "staff": [
+    {
+      "id": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "name": "Ana Nicole",
+      "site": "Case Viver",
+      "role": "Tirolesa/Cozinha",
+      "phone": "(51)994255849",
+      "notes": ""
+    },
+    {
+      "id": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+      "name": "Vanessa",
+      "site": "Case Viver",
+      "role": "Cozinha/Higienização ambientes",
+      "phone": "(51)982515213",
+      "notes": ""
+    },
+    {
+      "id": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "name": "Carlos Gabriel",
+      "site": "Case Viver",
+      "role": "Tirolesa",
+      "phone": "(51)992421740",
+      "notes": ""
+    },
+    {
+      "id": "475bbf6a-88bc-4620-a571-2f448a510229",
+      "name": "Queslei",
+      "site": "Case Viver",
+      "role": "Tirolesa",
+      "phone": "(51)994654486",
+      "notes": ""
+    },
+    {
+      "id": "17523677-b27c-484a-b73e-aa335448ba73",
+      "name": "Pierre",
+      "site": "Case Viver",
+      "role": "Tirolesa",
+      "phone": "(51)9939933326",
+      "notes": ""
+    },
+    {
+      "id": "462f7a3e-cd93-4785-97ab-11e2da837415",
+      "name": "Eduardo",
+      "site": "Case Viver",
+      "role": "Tirolesa",
+      "phone": "",
+      "notes": ""
+    },
+    {
+      "id": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "name": "Ademir",
+      "site": "Case Viver",
+      "role": "Motorista",
+      "phone": "(51)51993827717",
+      "notes": ""
+    },
+    {
+      "id": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+      "name": "Valmir",
+      "site": "Case Viver",
+      "role": "Motorista",
+      "phone": "(51)996605379",
+      "notes": ""
+    },
+    {
+      "id": "29582f2a-8fe8-417e-9026-e52559eed899",
+      "name": "Brenda",
+      "site": "Case Viver",
+      "role": "Tirolesa/Cozinha",
+      "phone": "(51)9984256626",
+      "notes": ""
+    },
+    {
+      "id": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+      "name": "Geovana",
+      "site": "Case Viver",
+      "role": "Tirolesa/Cozinha",
+      "phone": "(51)984516416",
+      "notes": ""
+    },
+    {
+      "id": "cf048451-619e-4bfa-a39f-07f0c4a08aee",
+      "name": "Paula Costa Moraes",
+      "site": "Case Água",
+      "role": "Auxiliar Produção",
+      "phone": "51-993981991",
+      "notes": "-Cadastro Curriculo\n# Bairro São Lucas,Viamao ,CEP 94450-290\n# e-mail:paulacosta131021@gmail.com"
+    },
+    {
+      "id": "46b256ec-13c6-4c58-b0c3-5180bf46772e",
+      "name": "Elvira",
+      "site": "Case Viver",
+      "role": "Produção/Lanche",
+      "phone": "",
+      "notes": ""
+    }
+  ],
+  "uniforms": [
+    {
+      "id": "3fa7f322-253b-42f7-97f3-1deb75a7c89e",
+      "name": "Calça",
+      "site": "Case Viver",
+      "size": "P",
+      "quantity": 0,
+      "notes": ""
+    },
+    {
+      "id": "c01d802d-8ca4-456a-af88-3c93d0963262",
+      "name": "Calça",
+      "site": "Case Viver",
+      "size": "M",
+      "quantity": 2,
+      "notes": "",
+      "unitCost": ""
+    },
+    {
+      "id": "2dc10648-cd76-417b-a789-d19cfa62e5e1",
+      "name": "Calça",
+      "site": "Case Viver",
+      "size": "G",
+      "quantity": 0,
+      "notes": ""
+    },
+    {
+      "id": "f6e655a5-5808-47af-ba6a-96f89fc136d9",
+      "name": "Calça",
+      "site": "Case Viver",
+      "size": "GG",
+      "quantity": 1,
+      "notes": ""
+    },
+    {
+      "id": "81c2a349-001e-46dc-a52e-7ceeee50550c",
+      "name": "Camiseta",
+      "site": "Case Viver",
+      "size": "P",
+      "quantity": 0,
+      "notes": ""
+    },
+    {
+      "id": "8678f89f-87e6-41e5-a76f-553d61fda40e",
+      "name": "Camiseta",
+      "site": "Case Viver",
+      "size": "M",
+      "quantity": 0,
+      "unitCost": "",
+      "notes": ""
+    },
+    {
+      "id": "b14f76af-49cd-4bfb-811d-6e73e717eadf",
+      "name": "Camiseta",
+      "site": "Case Viver",
+      "size": "G",
+      "quantity": 1,
+      "unitCost": "",
+      "notes": ""
+    },
+    {
+      "id": "6ffc8981-b0d2-4b93-8bff-56b5b91ca773",
+      "name": "Camiseta",
+      "site": "Case Viver",
+      "size": "GG",
+      "quantity": 0,
+      "unitCost": "",
+      "notes": ""
+    },
+    {
+      "id": "230c6a2b-18e4-4c3f-85f7-cd22376272c8",
+      "name": "Camiseta",
+      "site": "Case Viver",
+      "size": "GG",
+      "quantity": 0,
+      "unitCost": "",
+      "notes": ""
+    }
+  ],
+  "uniformTransactions": [
+    {
+      "id": "4571f8ce-949e-475b-9758-154a484e1930",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "3fa7f322-253b-42f7-97f3-1deb75a7c89e",
+      "quantity": 1,
+      "person": "Geovana",
+      "notes": ""
+    },
+    {
+      "id": "cfe04d74-bca5-45fa-a0d0-502d020b5834",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "81c2a349-001e-46dc-a52e-7ceeee50550c",
+      "quantity": 1,
+      "person": "Geovana",
+      "notes": ""
+    },
+    {
+      "id": "98fa6d70-77c1-454d-a004-0db69f73fa72",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "c01d802d-8ca4-456a-af88-3c93d0963262",
+      "quantity": 1,
+      "person": "Carlos Gabriel",
+      "notes": ""
+    },
+    {
+      "id": "f4398749-8c68-4465-ae3f-b8041adde6f6",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "8678f89f-87e6-41e5-a76f-553d61fda40e",
+      "quantity": 1,
+      "person": "Carlos Gabriel",
+      "notes": ""
+    },
+    {
+      "id": "21496f48-9302-453e-abd9-76c16380539d",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "c01d802d-8ca4-456a-af88-3c93d0963262",
+      "quantity": 1,
+      "person": "Ana Nicole",
+      "notes": ""
+    },
+    {
+      "id": "96c4d18a-95ae-4538-95cf-ea07f17c6f07",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "8678f89f-87e6-41e5-a76f-553d61fda40e",
+      "quantity": 1,
+      "person": "Ana Nicole",
+      "notes": ""
+    },
+    {
+      "id": "58dd4300-50e5-4d56-9c95-e3982ef7e381",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "8678f89f-87e6-41e5-a76f-553d61fda40e",
+      "quantity": 1,
+      "person": "Ademir",
+      "notes": ""
+    },
+    {
+      "id": "c414421c-667d-4a8b-bd1c-ea1edbc8660c",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "2dc10648-cd76-417b-a789-d19cfa62e5e1",
+      "quantity": 1,
+      "person": "Elton",
+      "notes": ""
+    },
+    {
+      "id": "34f7f495-1b1b-4c9d-bceb-70aa4ae3fd64",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "b14f76af-49cd-4bfb-811d-6e73e717eadf",
+      "quantity": 1,
+      "person": "Elton",
+      "notes": ""
+    },
+    {
+      "id": "06ab9942-776e-4428-9998-49270fa9e30c",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "c01d802d-8ca4-456a-af88-3c93d0963262",
+      "quantity": 1,
+      "person": "Pierre",
+      "notes": ""
+    },
+    {
+      "id": "b38ceb2e-cbe1-4e80-a7b0-c3e3d764bfc3",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "8678f89f-87e6-41e5-a76f-553d61fda40e",
+      "quantity": 1,
+      "person": "Pierre",
+      "notes": ""
+    },
+    {
+      "id": "ef70326f-6962-42b3-bdc1-53e2b62f0a78",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "c01d802d-8ca4-456a-af88-3c93d0963262",
+      "quantity": 1,
+      "person": "Eduardo",
+      "notes": ""
+    },
+    {
+      "id": "8286d39a-c583-4c92-90f1-0d9c0f142d92",
+      "date": "2026-12-02",
+      "kind": "saída",
+      "uniformId": "8678f89f-87e6-41e5-a76f-553d61fda40e",
+      "quantity": 1,
+      "person": "Eduardo",
+      "notes": ""
+    }
+  ],
+  "staffSchedules": [
+    {
+      "id": "6ba4a911-d983-4bcb-be72-87d0af8ed299",
+      "date": "2026-11-09",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "275c3c7c-a341-463c-95a7-f4d1126ff1a2",
+      "date": "2026-11-10",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "72b019b1-0f27-4573-958c-27381565f0f9",
+      "date": "2026-11-10",
+      "staffId": "475bbf6a-88bc-4620-a571-2f448a510229",
+      "staffName": "Queslei",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "9ac91f6f-cc1e-496a-8bbd-e9b779047055",
+      "date": "2026-11-10",
+      "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+      "staffName": "Pierre",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "d24af7a4-29e5-46da-a502-068e86e6bc98",
+      "date": "2026-11-10",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "8d3a6d93-3ce5-4048-a59f-f1166dd0a514",
+      "date": "2026-11-11",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "aae6865d-476a-42d5-b832-51eb8b4b705e",
+      "date": "2026-11-11",
+      "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+      "staffName": "Pierre",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "a50f458c-3b70-4110-a381-dfe18b8e2dc4",
+      "date": "2026-11-11",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "f7bb880a-4e28-4560-af3a-1e8d098bf930",
+      "date": "2026-11-12",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "de7c25cb-8fbf-4992-8e63-33f016035e75",
+      "date": "2026-11-11",
+      "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+      "staffName": "Pierre",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "f219fb3b-8e6f-496a-90a1-684101a6a798",
+      "date": "2026-11-13",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "13c25680-f88e-4ecb-ba18-634df71da999",
+      "date": "2026-11-13",
+      "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+      "staffName": "Pierre",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "776ab5ef-89b2-48eb-9d75-7f2046587b99",
+      "date": "2026-11-13",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "8e303bf4-cf16-486b-8e1d-cb182212d392",
+      "date": "2026-11-12",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "606dbe2d-aaa5-486c-9fdf-5a6e446b4d8e",
+      "date": "2026-11-16",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno-manha",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "4514e44b-9d4f-4a22-b42c-63115dbb265c",
+      "date": "2026-11-16",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "meio-turno-manha",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "a1f140d1-a300-4fdd-bcf7-4dbac6414f34",
+      "date": "2026-11-16",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "meio-turno-manha",
+      "value": 110,
+      "signature": ""
+    },
+    {
+      "id": "ce35fa2e-63fe-4777-a57e-e7f66790f42c",
+      "date": "2026-11-16",
+      "staffId": "29582f2a-8fe8-417e-9026-e52559eed899",
+      "staffName": "Brenda",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "ad2a86a2-2f39-4d36-85b8-d013617c535c",
+      "date": "2026-11-17",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "9281f039-365e-412f-a5ac-2e2af78d1804",
+      "date": "2026-11-17",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "2bdbb0de-1a02-45fa-b4a4-3b5b1a3f78f1",
+      "date": "2026-11-17",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "e668f7fa-7df2-43f4-8eef-422476a615f7",
+      "date": "2026-11-17",
+      "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+      "staffName": "Pierre",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "bd9427f8-a4c3-4e3f-a17a-8a6a8fd85eb4",
+      "date": "2026-11-17",
+      "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+      "staffName": "Eduardo",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "e27e9483-4248-4c87-a4e7-6462a6437656",
+      "date": "2026-11-18",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "381ad7f0-7691-4caf-aaf6-56f77f663ce3",
+      "date": "2026-11-18",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "937354ee-0533-4f78-94cc-236e5747f057",
+      "date": "2026-11-18",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "3fe89565-884d-4c74-a079-ab923cfe02d2",
+      "date": "2026-11-18",
+      "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+      "staffName": "Pierre",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "d5c7f8d7-8ee6-4eef-abf3-17df1c495ea4",
+      "date": "2026-11-18",
+      "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+      "staffName": "Eduardo",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "cb9ca054-0200-48c5-b1f9-76ae974b494e",
+      "date": "2026-11-19",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "26ff8428-0607-41aa-9db3-a8871d2c18d5",
+      "date": "2026-11-19",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "2187d58c-f26d-4657-92bb-3bc427d5970c",
+      "date": "2026-11-19",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "385b8cb1-2164-4938-aa87-291d22272d90",
+      "date": "2026-11-19",
+      "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+      "staffName": "Pierre",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "721230ab-3d8d-4aae-b600-87d4499c7512",
+      "date": "2026-11-19",
+      "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+      "staffName": "Eduardo",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "6f1dd082-522f-46dd-b363-dd065f5a1dca",
+      "date": "2026-11-23",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "0dffe2f4-fc42-4440-b0fa-79875e20edfa",
+      "date": "2026-11-23",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "99e5bf8b-53f0-48e3-9175-0291a1a5ab9d",
+      "date": "2026-11-23",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "2f519c61-f9ed-4827-88cc-5a18c9c35d57",
+      "date": "2026-11-23",
+      "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+      "staffName": "Valmir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 250,
+      "signature": ""
+    },
+    {
+      "id": "85631204-76ac-4782-9391-f3c2d3585732",
+      "date": "2026-11-23",
+      "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+      "staffName": "Vanessa",
+      "role": "Cozinha/Higienização ambientes",
+      "shift": "meio-turno",
+      "value": 0,
+      "signature": ""
+    },
+    {
+      "id": "bbbb9502-2054-4d78-816a-7578bcb77e94",
+      "date": "2026-11-26",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "2d1ff544-3920-4874-a150-1a9cbc7dec32",
+      "date": "2026-11-26",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "628a38e5-1f28-4f93-be8d-1701bfddc8c6",
+      "date": "2026-11-26",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "f079e231-b530-4a90-95df-e150a59d6ec1",
+      "date": "2026-11-24",
+      "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+      "staffName": "Valmir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 250,
+      "signature": ""
+    },
+    {
+      "id": "145e6a9c-6fb7-4a05-a2c8-999e647b6176",
+      "date": "2026-11-26",
+      "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+      "staffName": "Vanessa",
+      "role": "Cozinha/Higienização ambientes",
+      "shift": "meio-turno",
+      "value": 0,
+      "signature": ""
+    },
+    {
+      "id": "df274c9f-bd16-49e0-abde-7de16b31b0a5",
+      "date": "2026-11-26",
+      "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+      "staffName": "Geovana",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "5acda711-adca-457e-914e-3c524aa6a59e",
+      "date": "2026-11-27",
+      "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+      "staffName": "Geovana",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "df3ac764-3463-4639-b624-dd83bc90fe8c",
+      "date": "2026-11-27",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "22f4ec44-072c-43c7-85ea-c3ccbd31ec46",
+      "date": "2026-11-27",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "9711d6b3-7c1e-4017-838c-60f102ead8ce",
+      "date": "2026-11-27",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "integral",
+      "value": 150,
+      "signature": ""
+    },
+    {
+      "id": "aa9ad195-9162-44e8-9904-d470b83e42e4",
+      "date": "2026-11-24",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "4371732d-0a59-496a-86b6-795e6a531335",
+      "date": "2026-11-30",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "3b818e7a-8365-45da-b772-b9f137f3efe0",
+      "date": "2026-11-30",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "d75694ea-2fbb-438c-99cf-13551687c2b9",
+      "date": "2026-11-30",
+      "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+      "staffName": "Geovana",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "194eb7e3-ee66-4295-b898-a64d0f1363c3",
+      "date": "2026-11-30",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "ae768762-dbb9-4812-89e5-4498d90b885b",
+      "date": "2026-11-30",
+      "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+      "staffName": "Valmir",
+      "role": "Motorista",
+      "shift": "meio-turno",
+      "value": 0,
+      "signature": ""
+    },
+    {
+      "id": "8c171c4a-040d-40ef-b3d8-de43e1bf8b13",
+      "date": "2026-11-30",
+      "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+      "staffName": "Vanessa",
+      "role": "Cozinha/Higienização ambientes",
+      "shift": "meio-turno",
+      "value": 0,
+      "signature": ""
+    },
+    {
+      "id": "277449bf-ae32-41b1-afbe-6241f39470e0",
+      "date": "2026-12-01",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "63a727de-5b75-4a05-91c9-0fff4752511a",
+      "date": "2026-12-01",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "0e7689c6-4003-42d7-8961-eea46fec093d",
+      "date": "2026-12-01",
+      "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+      "staffName": "Geovana",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "520a57b9-88a2-459c-ae21-354931a3663d",
+      "date": "2026-12-01",
+      "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+      "staffName": "Vanessa",
+      "role": "Cozinha/Higienização ambientes",
+      "shift": "meio-turno",
+      "value": 0,
+      "signature": ""
+    },
+    {
+      "id": "02e92b71-557b-4709-8ed0-bfdb6ecbaba8",
+      "date": "2026-12-01",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "95e364a9-3d6a-40de-a605-705d0963cb07",
+      "date": "2026-12-01",
+      "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+      "staffName": "Valmir",
+      "role": "Motorista",
+      "shift": "meio-turno",
+      "value": 0,
+      "signature": ""
+    },
+    {
+      "id": "1e9e3941-41fa-4621-9ffc-2856d3b99b4d",
+      "date": "2026-12-04",
+      "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+      "staffName": "Ana Nicole",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "c064db13-7aeb-4177-a2e9-ef6ef56bea43",
+      "date": "2026-12-04",
+      "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+      "staffName": "Carlos Gabriel",
+      "role": "Tirolesa",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "2814134f-9535-4b48-9bc3-f1daa72307dd",
+      "date": "2026-12-04",
+      "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+      "staffName": "Geovana",
+      "role": "Tirolesa/Cozinha",
+      "shift": "meio-turno",
+      "value": 75,
+      "signature": ""
+    },
+    {
+      "id": "3856ec2d-d436-4c53-a790-2a49618fda06",
+      "date": "2026-12-04",
+      "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+      "staffName": "Vanessa",
+      "role": "Cozinha/Higienização ambientes",
+      "shift": "meio-turno",
+      "value": 0,
+      "signature": ""
+    },
+    {
+      "id": "98146d31-fdb8-4940-bd76-de15c434d0b6",
+      "date": "2026-12-04",
+      "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+      "staffName": "Ademir",
+      "role": "Motorista",
+      "shift": "integral",
+      "value": 220,
+      "signature": ""
+    },
+    {
+      "id": "2a5459a0-9f94-4059-a728-dd53eb4718c7",
+      "date": "2026-12-03",
+      "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+      "staffName": "Valmir",
+      "role": "Motorista",
+      "shift": "meio-turno",
+      "value": 0,
+      "signature": ""
+    }
+  ],
+  "closedStaffWeeks": [
+    {
+      "from": "2026-11-09",
+      "to": "2026-11-13",
+      "closedAt": "2026-11-23",
+      "total": 1855,
+      "payments": [
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "staffName": "Ademir",
+          "days": 4,
+          "value": 880
+        },
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "staffName": "Ana Nicole",
+          "days": 5,
+          "value": 600
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "staffName": "Pierre",
+          "days": 4,
+          "value": 300
+        },
+        {
+          "staffId": "475bbf6a-88bc-4620-a571-2f448a510229",
+          "staffName": "Queslei",
+          "days": 1,
+          "value": 75
+        }
+      ]
+    },
+    {
+      "from": "2026-11-16",
+      "to": "2026-11-20",
+      "closedAt": "2026-11-23",
+      "total": 2420,
+      "payments": [
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "staffName": "Ademir",
+          "days": 4,
+          "value": 770
+        },
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "staffName": "Ana Nicole",
+          "days": 4,
+          "value": 525
+        },
+        {
+          "staffId": "29582f2a-8fe8-417e-9026-e52559eed899",
+          "staffName": "Brenda",
+          "days": 1,
+          "value": 150
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "staffName": "Carlos Gabriel",
+          "days": 4,
+          "value": 525
+        },
+        {
+          "staffId": "462f7a3e-cd93-4785-97ab-11e2da837415",
+          "staffName": "Eduardo",
+          "days": 3,
+          "value": 225
+        },
+        {
+          "staffId": "17523677-b27c-484a-b73e-aa335448ba73",
+          "staffName": "Pierre",
+          "days": 3,
+          "value": 225
+        }
+      ]
+    },
+    {
+      "from": "2026-11-23",
+      "to": "2026-11-27",
+      "closedAt": "2026-11-24",
+      "total": 2355,
+      "payments": [
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "staffName": "Ademir",
+          "days": 4,
+          "value": 880
+        },
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "staffName": "Ana Nicole",
+          "days": 3,
+          "value": 450
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "staffName": "Carlos Gabriel",
+          "days": 3,
+          "value": 375
+        },
+        {
+          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+          "staffName": "Geovana",
+          "days": 2,
+          "value": 150
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "staffName": "Valmir",
+          "days": 2,
+          "value": 500
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "staffName": "Vanessa",
+          "days": 2,
+          "value": 0
+        }
+      ]
+    },
+    {
+      "from": "2026-11-30",
+      "to": "2026-12-04",
+      "closedAt": "2026-12-02",
+      "total": 1335,
+      "payments": [
+        {
+          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
+          "staffName": "Ademir",
+          "days": 3,
+          "value": 660
+        },
+        {
+          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
+          "staffName": "Ana Nicole",
+          "days": 3,
+          "value": 225
+        },
+        {
+          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
+          "staffName": "Carlos Gabriel",
+          "days": 3,
+          "value": 225
+        },
+        {
+          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
+          "staffName": "Geovana",
+          "days": 3,
+          "value": 225
+        },
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "staffName": "Valmir",
+          "days": 3,
+          "value": 0
+        },
+        {
+          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
+          "staffName": "Vanessa",
+          "days": 3,
+          "value": 0
+        }
+      ]
+    }
+  ],
+  "financeItems": [
+    {
+      "id": "3b1242e0-abd6-47a1-804b-88b88e7f3ad8",
+      "name": "Papel Toalha",
+      "description": "Papel Toalha",
+      "category": "Limpeza e higiene",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "unidade",
+      "unitCost": 5.49,
+      "total": 10.98,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "77699742-2217-45e7-b9cb-218db9e4ea9a",
+      "name": "Farinha de Milho média",
+      "description": "Farinha de Milho média",
+      "category": "Alimentação",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "kg",
+      "unitCost": 3.99,
+      "total": 7.98,
+      "site": "Case Viver"
+    },
+    {
+      "id": "2f58afd0-2dbe-4b5f-99a7-e03cb731cb58",
+      "name": "Oleo de Soja",
+      "description": "Oleo de Soja",
+      "category": "Alimentação",
+      "quantity": 4,
+      "perStudent": 4,
+      "unit": "litro",
+      "unitCost": 7.39,
+      "total": 29.56,
+      "site": "Case Viver"
+    },
+    {
+      "id": "ead29093-2b04-400a-92f9-b53aecab8efc",
+      "name": "Sal Refinado",
+      "description": "Sal Refinado",
+      "category": "Alimentação",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "kg",
+      "unitCost": 5.59,
+      "total": 5.59,
+      "site": "Case Viver"
+    },
+    {
+      "id": "9ecf8c56-c9a7-477a-b505-d77d6d680275",
+      "name": "Achocolatdo Nescau  2kg",
+      "description": "Achocolatdo Nescau  2kg",
+      "category": "Alimentação",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 54.9,
+      "total": 54.9,
+      "site": "Case Viver"
+    },
+    {
+      "id": "b6b64c5b-52de-4e8c-96d6-db2816fd8a3e",
+      "name": "Adoçante",
+      "description": "Adoçante",
+      "category": "Alimentação",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "unidade",
+      "unitCost": 7.7,
+      "total": 15.4,
+      "site": "Case Viver"
+    },
+    {
+      "id": "2a7e0a2a-2223-414d-9b64-a9026894040b",
+      "name": "Fermento Royal Qumico 100gr",
+      "description": "Fermento Royal Qumico 100gr",
+      "category": "Alimentação",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "unidade",
+      "unitCost": 4.69,
+      "total": 14.07,
+      "site": "Case Viver"
+    },
+    {
+      "id": "1fd3657a-e242-465d-bf92-71f771137f53",
+      "name": "Cabo Vassoura",
+      "description": "Cabo Vassoura",
+      "category": "Limpeza e higiene",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "unidade",
+      "unitCost": 7.99,
+      "total": 23.97,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "c422b2c8-15b9-40fd-8a6f-7271eeb6522a",
+      "name": "Fermento Fleisch bio inst. 500g",
+      "description": "Fermento Fleisch bio inst. 500g",
+      "category": "Alimentação",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 24.9,
+      "total": 24.9,
+      "site": "Case Viver"
+    },
+    {
+      "id": "2be8cff6-ce51-460f-b0ed-6cb15113b46b",
+      "name": "Côco ralado 100gr",
+      "description": "Côco ralado 100gr",
+      "category": "Alimentação",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "unidade",
+      "unitCost": 4.98,
+      "total": 9.96,
+      "site": "Case Viver"
+    },
+    {
+      "id": "4f8af0f4-72f2-4a58-80de-c808beed5d33",
+      "name": "Açucar Refinado",
+      "description": "Açucar Refinado",
+      "category": "Alimentação",
+      "quantity": 30,
+      "perStudent": 30,
+      "unit": "kg",
+      "unitCost": 3.69,
+      "total": 110.7,
+      "site": "Case Viver"
+    },
+    {
+      "id": "f97f6b20-06b7-4dae-b04f-df9564197ed4",
+      "name": "Farinha de Trigo Nordeste 5kg",
+      "description": "Farinha de Trigo Nordeste 5kg",
+      "category": "Alimentação",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "unidade",
+      "unitCost": 17.4,
+      "total": 34.8,
+      "site": "Case Viver"
+    },
+    {
+      "id": "ddb74b39-5fd9-41b2-8ca5-67f4e1e9eaff",
+      "name": "Farinha de Trigo Orquidea 5kg",
+      "description": "Farinha de Trigo Orquidea 5kg",
+      "category": "Alimentação",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "unidade",
+      "unitCost": 18.95,
+      "total": 37.9,
+      "site": "Case Viver"
+    },
+    {
+      "id": "f41ddde4-0c0e-42bb-b02b-ab106b4f2e79",
+      "name": "Lava Louças YPE 7lt",
+      "description": "Lava Louças YPE 7lt",
+      "category": "Limpeza e higiene",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 34.9,
+      "total": 34.9,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "6447f20c-e287-4ab4-b703-2ed9f05a47b8",
+      "name": "Papel Higienico c/40 un",
+      "description": "Papel Higienico c/40 un",
+      "category": "Limpeza e higiene",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "unidade",
+      "unitCost": 29.9,
+      "total": 59.8,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "f0d81522-8be7-4c6c-b729-dc93405df07e",
+      "name": "Polvilho Doce caldo 500gr",
+      "description": "Polvilho Doce caldo 500gr",
+      "category": "Alimentação",
+      "quantity": 8,
+      "perStudent": 8,
+      "unit": "unidade",
+      "unitCost": 6.99,
+      "total": 55.92,
+      "site": "Case Viver"
+    },
+    {
+      "id": "5833ef1d-6189-4631-b7c7-20c13495ca68",
+      "name": "Erva Doce 40gr",
+      "description": "Erva Doce 40gr",
+      "category": "Alimentação",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "unidade",
+      "unitCost": 9.98,
+      "total": 19.96,
+      "site": "Case Viver"
+    },
+    {
+      "id": "a132b212-9929-44cf-a4e2-b9f5ea96cc0f",
+      "name": "Amido de Milho",
+      "description": "Amido de Milho",
+      "category": "Alimentação",
+      "quantity": 4,
+      "perStudent": 4,
+      "unit": "kg",
+      "unitCost": 10.98,
+      "total": 43.92,
+      "site": "Case Viver"
+    },
+    {
+      "id": "f711e12d-f2fb-48a2-acae-226dd98cd047",
+      "name": "Margarina 500gr",
+      "description": "Margarina 500gr",
+      "category": "Alimentação",
+      "quantity": 8,
+      "perStudent": 8,
+      "unit": "unidade",
+      "unitCost": 5.99,
+      "total": 47.92,
+      "site": "Case Viver"
+    },
+    {
+      "id": "aa49f58e-0d0a-4720-897b-786ec8449d70",
+      "name": "Bombril",
+      "description": "Bombril",
+      "category": "Limpeza e higiene",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 2.59,
+      "total": 2.59,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "2075c72a-f495-4ab0-b1e8-6de0cf80c383",
+      "name": "Esponja c/10 un",
+      "description": "Esponja c/10 un",
+      "category": "Limpeza e higiene",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 11.25,
+      "total": 11.25,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "06d2f297-394d-4d92-9387-e0f5bda4b497",
+      "name": "Vassoura",
+      "description": "Vassoura",
+      "category": "Limpeza e higiene",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "unidade",
+      "unitCost": 6.79,
+      "total": 20.37,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "af63a80b-2686-4946-a100-423e193f2e56",
+      "name": "Maça gala 1 kg",
+      "description": "Maça gala 1 kg",
+      "category": "Alimentação",
+      "quantity": 5,
+      "perStudent": 5,
+      "unit": "unidade",
+      "unitCost": 8.9,
+      "total": 44.5,
+      "site": "Case Viver"
+    },
+    {
+      "id": "b63aca8e-ffa6-4682-908a-604c662673e8",
+      "name": "Banana Caturra",
+      "description": "Banana Caturra",
+      "category": "Alimentação",
+      "quantity": 5.31,
+      "perStudent": 5.31,
+      "unit": "kg",
+      "unitCost": 6.49,
+      "total": 34.4619,
+      "site": "Case Viver"
+    },
+    {
+      "id": "30b8fff2-7e66-45dd-ab9a-9a055c7dd70b",
+      "name": "Achocolatado Nescau 2kg",
+      "description": "Achocolatado Nescau 2kg",
+      "category": "Alimentação",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 54.9,
+      "total": 54.9,
+      "site": "Case Viver"
+    },
+    {
+      "id": "7f2d0172-303b-4435-83c5-db97c30d3618",
+      "name": "Fosforo 200p",
+      "description": "Fosforo 200p",
+      "category": "Limpeza e higiene",
+      "quantity": 2,
+      "perStudent": 2,
+      "unit": "unidade",
+      "unitCost": 4.98,
+      "total": 9.96,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "51e5c789-6d5b-47c9-89e8-cdb83670d62c",
+      "name": "Papel Toalha",
+      "description": "Papel Toalha",
+      "category": "Limpeza e higiene",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "unidade",
+      "unitCost": 21.9,
+      "total": 65.69999999999999,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "17f7323b-98c2-47b8-8114-8c560fec5cc0",
+      "name": "Saco Alimento c/500 un",
+      "description": "Saco Alimento c/500 un",
+      "category": "Limpeza e higiene",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 26.9,
+      "total": 26.9,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "6ba5c38c-0c3b-482c-8109-9e32d7a5df9b",
+      "name": "Farinha de Trigo Nordeste 1kg",
+      "description": "Farinha de Trigo Nordeste 1kg",
+      "category": "Alimentação",
+      "quantity": 20,
+      "perStudent": 20,
+      "unit": "unidade",
+      "unitCost": 3.48,
+      "total": 69.6,
+      "site": "Case Viver"
+    },
+    {
+      "id": "14d47201-5297-43dc-82ef-4b610119763f",
+      "name": "Farinha de Trigo 1kg",
+      "description": "Farinha de Trigo 1kg",
+      "category": "Alimentação",
+      "quantity": 20,
+      "perStudent": 20,
+      "unit": "unidade",
+      "unitCost": 3.65,
+      "total": 73,
+      "site": "Case Viver"
+    },
+    {
+      "id": "93b5b35b-ceb4-4176-b6dc-982d7bafe6ca",
+      "name": "Banana Caturra",
+      "description": "Banana Caturra",
+      "category": "Alimentação",
+      "quantity": 2.57,
+      "perStudent": 2.57,
+      "unit": "kg",
+      "unitCost": 6.49,
+      "total": 16.679299999999998,
+      "site": "Case Viver"
+    },
+    {
+      "id": "a10c36b7-54bd-4c1d-a749-5ecb83c59323",
+      "name": "Banana Caturra",
+      "description": "Banana Caturra",
+      "category": "Alimentação",
+      "quantity": 2.2,
+      "perStudent": 2.2,
+      "unit": "kg",
+      "unitCost": 6.49,
+      "total": 14.278000000000002,
+      "site": "Case Viver"
+    },
+    {
+      "id": "aeb19fd0-a760-48ca-8704-b305b0549d9d",
+      "name": "Farinha de Milho média",
+      "description": "Farinha de Milho média",
+      "category": "Alimentação",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "kg",
+      "unitCost": 4.49,
+      "total": 13.47,
+      "site": "Case Viver"
+    },
+    {
+      "id": "be3e315d-54b0-4468-abb9-e20989e5ad2b",
+      "name": "Fermento Royal Quimico 100gr",
+      "description": "Fermento Royal Quimico 100gr",
+      "category": "Alimentação",
+      "quantity": 5,
+      "perStudent": 5,
+      "unit": "unidade",
+      "unitCost": 4.69,
+      "total": 23.450000000000003,
+      "site": "Case Viver"
+    },
+    {
+      "id": "0b998e26-2fdc-4dcd-a32e-cfd42ae384ff",
+      "name": "Saco Congelado 5lt",
+      "description": "Saco Congelado 5lt",
+      "category": "Limpeza e higiene",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "unidade",
+      "unitCost": 15.9,
+      "total": 47.7,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-09"
+    },
+    {
+      "id": "d21f500f-582c-48ff-91a6-9d0b328fcc89",
+      "name": "Margarina s/sal 500gr",
+      "description": "Margarina s/sal 500gr",
+      "category": "Alimentação",
+      "quantity": 4,
+      "perStudent": 4,
+      "unit": "unidade",
+      "unitCost": 5.99,
+      "total": 23.96,
+      "site": "Case Viver"
+    },
+    {
+      "id": "12a92590-2b6f-4508-b1db-67c62f246296",
+      "name": "Açucsr refinado",
+      "description": "Açucsr refinado",
+      "category": "Alimentação",
+      "quantity": 10,
+      "perStudent": 10,
+      "unit": "kg",
+      "unitCost": 3.69,
+      "total": 36.9,
+      "site": "Case Viver"
+    },
+    {
+      "id": "8bd2e0f6-961c-481d-9d1d-e8ec519df5da",
+      "name": "Banana Prata",
+      "description": "Banana Prata",
+      "category": "Alimentação",
+      "quantity": 1.16,
+      "perStudent": 1.16,
+      "unit": "kg",
+      "unitCost": 7.9,
+      "total": 9.164,
+      "site": "Case Viver"
+    },
+    {
+      "id": "05d12e4e-8b88-44f5-93c1-a9a0031dd790",
+      "name": "Achocolatado Nescau 2kg",
+      "description": "Achocolatado Nescau 2kg",
+      "category": "Alimentação",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 39.9,
+      "total": 39.9,
+      "site": "Case Viver"
+    },
+    {
+      "id": "8124566c-8afc-4353-8299-f594e8215840",
+      "name": "Banana Prata",
+      "description": "Banana Prata",
+      "category": "Alimentação",
+      "quantity": 1.94,
+      "perStudent": 1.94,
+      "unit": "kg",
+      "unitCost": 7.9,
+      "total": 15.326,
+      "site": "Case Viver",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "a80ca357-7b05-4556-84eb-01699e3d44cf",
+      "name": "Maça Gala",
+      "description": "Maça Gala",
+      "category": "Alimentação",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "kg",
+      "unitCost": 8.9,
+      "total": 26.700000000000003,
+      "site": "Case Viver",
+      "designation": "",
+      "date": "2026-11-23"
+    },
+    {
+      "id": "abb042b9-aabd-449c-aa6d-13d2569927e9",
+      "name": "Queijo tipo Colonial  500gr",
+      "description": "Queijo tipo Colonial  500gr",
+      "category": "Alimentação",
+      "date": "2026-11-13",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "unidade",
+      "unitCost": 25,
+      "total": 75,
+      "site": "Case Viver",
+      "designation": ""
+    },
+    {
+      "id": "e67db591-f126-4c89-bb3d-b4983d94ae30",
+      "name": "Queijo tipo Colonial 1kg",
+      "description": "Queijo tipo Colonial 1kg",
+      "category": "Alimentação",
+      "date": "2026-11-16",
+      "quantity": 5,
+      "perStudent": 5,
+      "unit": "unidade",
+      "unitCost": 50,
+      "total": 250,
+      "site": "Case Viver",
+      "designation": ""
+    },
+    {
+      "id": "08bab1c1-538e-49e5-8bff-f6eed5a64cb1",
+      "name": "Queijo tipo Colonial  1kg",
+      "description": "Queijo tipo Colonial  1kg",
+      "category": "Alimentação",
+      "date": "2026-11-23",
+      "quantity": 3,
+      "perStudent": 3,
+      "unit": "unidade",
+      "unitCost": 50,
+      "total": 150,
+      "site": "Case Viver",
+      "designation": ""
+    },
+    {
+      "id": "b9014017-2618-44a9-ac32-b50fb91d99ce",
+      "name": "Salame Colonial",
+      "description": "Salame Colonial",
+      "category": "Alimentação",
+      "date": "2026-11-16",
+      "quantity": 0,
+      "perStudent": 0,
+      "unit": "unidade",
+      "unitCost": 0,
+      "total": 0,
+      "site": "Case Viver"
+    },
+    {
+      "id": "3624192a-0f8f-42ed-97bc-eee37c41d221",
+      "name": "Salame Colonial",
+      "description": "Salame Colonial",
+      "category": "Alimentação",
+      "date": "2026-11-23",
+      "quantity": 0,
+      "perStudent": 0,
+      "unit": "unidade",
+      "unitCost": 0,
+      "total": 0,
+      "site": "Case Viver"
+    },
+    {
+      "id": "5e8bb8c7-e6e0-4818-999d-53270ebbe719",
+      "name": "Queijo tipo colonial 1 kg",
+      "description": "Queijo tipo colonial 1 kg",
+      "designation": "g",
+      "category": "Alimentação",
+      "date": "2026-12-01",
+      "quantity": 1,
+      "perStudent": 1,
+      "unit": "unidade",
+      "unitCost": 50,
+      "total": 50,
+      "site": "Case Viver"
+    }
+  ],
+  "utilityEstimates": [
+    {
+      "id": "case-viver-energia-agua-2026-11",
+      "site": "Case Viver",
+      "period": "10 a 25 de novembro de 2026",
+      "students": 1132,
+      "turns": 19,
+      "method": "Estimativa assistida por IA com base em fotos dos equipamentos e premissas de uso. A taxa de esgoto considera 70% e depende de haver rede pública; não representa leitura de medidor ou fatura.",
+      "energy": {
+        "consumptionMin": 104.376578666667,
+        "consumptionMax": 132.376538666667,
+        "unit": "kWh",
+        "costMin": 98.113983946667,
+        "costMax": 124.433946346667
+      },
+      "water": {
+        "consumptionMin": 9.3794,
+        "consumptionMax": 13.3456,
+        "unit": "m³",
+        "costMin": 174.94576,
+        "costMax": 216.19424
+      },
+      "sewage": {
+        "costMin": 122.462032,
+        "costMax": 151.335968
+      }
+    }
+  ],
+  "fiscalNotes": [],
+  "documents": [
+    {
+      "id": "deff907e-090b-4bdb-b107-b9eaab52126f",
+      "name": "consumo_energia_agua_alunos.xlsx",
+      "size": 11602,
+      "type": "xlsx",
+      "addedAt": "01/12/2026"
+    },
+    {
+      "id": "12e43127-49ff-4036-a68d-d7c030c5a053",
+      "name": "Explicacao-Projeto-CASE.pdf",
+      "size": 90089,
+      "type": "pdf",
+      "addedAt": "25/11/2026"
+    }
+  ],
+  "dairy": {
+    "milkTransfers": [
+      {
+        "id": "d67273fd-24f9-47a1-b2ff-101e6d0c071d",
+        "date": "2026-11-09",
+        "sampleTime": "07:30",
+        "litersReceived": 170,
+        "litersRejected": 0,
+        "qualityStatus": "liberado",
+        "qualityTests": {
+          "acidity": 14.5,
+          "density": 1.029,
+          "fatBeforeSkimming": 4.32,
+          "fatAfterSkimming": 4.12,
+          "totalSolids": 13.12,
+          "nonFatSolids": 8.8,
+          "protein": 3.21,
+          "lactose": 4.83,
+          "cryoscopy": -0.55,
+          "alizarol": "estavel",
+          "phosphatase": "nao_avaliado",
+          "peroxidase": "positivo",
+          "antibiotics": "nao_avaliado",
+          "responsible": "Bibiana",
+          "verifiedBy": "Bibiana"
+        },
+        "notes": ""
+      }
+    ],
+    "costEntries": [],
+    "productionBatches": [],
+    "collaborators": [
+      {
+        "id": "28bbeb90-e42b-471f-8e72-1ef739009bc1",
+        "name": "Bibiana",
+        "role": "Responsavel pela Produção",
+        "notes": "Medica Vetrinária"
+      }
+    ]
+  },
   "settings": {
     "name": "CASE VIVER",
     "caseViverAddress": "",
@@ -629,6 +3774,31 @@
       }
     ],
     "calendarMonth": "2026-10",
-    "libraryTab": "schools"
+    "libraryTab": "staff",
+    "staffWeekFrom": "2026-11-09",
+    "staffWeekTo": "2026-11-13",
+    "vehicleOperatingCosts": {
+      "dieselPricePerLiter": 7.15,
+      "kilometersPerLiter": 3.1,
+      "tireCostPerKm": 0.21,
+      "oilAndFiltersCostPerKm": 0.09,
+      "mechanicalMaintenanceCostPerKm": 1
+    }
+  },
+  "fields": {
+    "supplier": "Companhia Zaffari",
+    "invoiceNumber": "64708",
+    "date": "2026-12-11",
+    "amount": "78.96",
+    "financeItemId": "",
+    "invoiceFile": ""
+  },
+  "formData": {
+    "supplier": "Companhia Zaffari",
+    "invoiceNumber": "64708",
+    "date": "2026-12-11",
+    "amount": "78.96",
+    "financeItemId": "",
+    "invoiceFile": ""
   }
 }

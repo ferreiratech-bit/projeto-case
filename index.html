@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#12372e" />
     <meta
       name="description"
-      content="Projeto pedagógico e painel administrativo do Complexo Ambiental Sustentável e Educacional."
+      content="Projeto pedagógico e painel administrativo do Complexo|Ambiental|Sustentável|Educacional."
     />
-    <title>Complexo Ambiental Sustentável e Educacional</title>
+    <title>Complexo|Ambiental|Sustentável|Educacional</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,7 +16,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
-    <script type="module" src="./app.mjs"></script>
+    <script type="module" src="./app.mjs?v=20261210-1601"></script>
   </head>
   <body>
     <div class="app-shell">
@@ -24,8 +24,8 @@
         <a class="brand" href="#" data-nav="dashboard" aria-label="Complexo Ambiental, início">
           <span class="brand-symbol">c<span>.</span></span>
           <span class="brand-copy">
-            <strong>CASE <span>VIVER</span></strong>
-            <small>GESTÃO DO COMPLEXO</small>
+            <strong>CASE</strong>
+            <small>COMPLEXO|AMBIENTAL|<br />SUSTENTAVEL|EDUCACIONAL</small>
           </span>
         </a>
 
@@ -36,7 +36,7 @@
           <button class="nav-link" data-nav="visits"><span class="nav-icon">◎</span> Agenda e visitações <span class="nav-count" id="visit-count">0</span></button>
           <button class="nav-link" data-nav="maintenance"><span class="nav-icon">⌁</span> Manutenção <span class="nav-dot" id="maintenance-dot"></span></button>
           <button class="nav-link" data-nav="library"><span class="nav-icon">▤</span> Cadastros</button>
-          <button class="nav-link" data-nav="finance"><span class="nav-icon">↗</span> Cardápio e custos</button>
+          <button class="nav-link" data-nav="finance"><span class="nav-icon">↗</span> Compras/Produção</button>
         </nav>
 
         <span class="nav-label nav-label-spaced">UNIDADES DO COMPLEXO</span>
@@ -85,9 +85,10 @@
         <section class="page-view" data-view="reports" id="page-reports" hidden></section>
         <section class="page-view" data-view="settings" id="page-settings" hidden></section>
         <section class="page-view" data-view="case-space" id="page-case-space" hidden></section>
+        <section class="page-view" data-view="dairy" id="page-dairy" hidden></section>
 
         <footer class="main-footer">
-          <span>COMPLEXO AMBIENTAL SUSTENTÁVEL E EDUCACIONAL</span>
+          <span>COMPLEXO|AMBIENTAL|SUSTENTÁVEL|EDUCACIONAL</span>
           <span>CASE VIVER <span class="footer-divider">·</span> CASE ILHA VERDE <span class="footer-divider">·</span> CASE AGRO <span class="footer-divider">·</span> CASE ÁGUA <span class="footer-divider">·</span> EMPORIO</span>
         </footer>
       </main>
@@ -101,6 +102,19 @@
 
     <script>
       let camposTimer;
+      const chaveCamposLocais = "case-vivo.admin.campos.v1";
+
+      function lerCamposLocais() {
+        try {
+          return JSON.parse(localStorage.getItem(chaveCamposLocais) || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function salvarCamposLocais(campos) {
+        localStorage.setItem(chaveCamposLocais, JSON.stringify(campos));
+      }
 
       function coletarCampos() {
         const campos = {};
@@ -112,6 +126,7 @@
             campos[campo.name] = campo.value;
           }
         });
+        salvarCamposLocais(campos);
         fetch("/api/importar", {
           method: "POST",
           headers: { "Content-Type": "application/json; charset=utf-8" },
@@ -144,15 +159,11 @@
       });
       document.addEventListener("submit", agendarSalvarCampos);
 
+      preencherCampos(lerCamposLocais());
       fetch("/api/data", { cache: "no-store" })
         .then((resposta) => resposta.ok ? resposta.json() : {})
         .then((dados) => preencherCampos(dados.formData || {}));
 
-      new MutationObserver(() => {
-        fetch("/api/data", { cache: "no-store" })
-          .then((resposta) => resposta.ok ? resposta.json() : {})
-          .then((dados) => preencherCampos(dados.formData || {}));
-      }).observe(document.body, { childList: true, subtree: true });
     </script>
   </body>
 </html>

@@ -4,27 +4,264 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_SCHEDULE,
   DEFAULT_PROGRAMS,
-  MAX_VISITORS,
   VISIT_DURATION_MINUTES,
   addMinutes,
   buildVisitTimeline,
+  calculateVehicleOperatingCosts,
   directionsUrl,
   estimateVisitCosts,
   formatCsv,
+  refreshClosedStaffWeeks,
+  staffScheduleTotal,
+  staffScheduleTotalsByPerson,
+  staffShiftValue,
+  summarizeUtilityCosts,
+  summarizeExpenses,
   studentSplit,
   validateSchedule,
 } from "./core.mjs";
 
-test("divide até quarenta alunos em dois grupos equilibrados", () => {
+test("inclui roteiros separados para formandos do 9º ano e ensino médio", () => {
+  const ids = DEFAULT_PROGRAMS.map((program) => program.id);
+  assert.ok(ids.includes("formandos-9o-ano"));
+  assert.ok(ids.includes("formandos-ensino-medio"));
+
+  const names = DEFAULT_PROGRAMS.map((program) => program.name);
+  assert.ok(names.includes("Formandos · 9º Ano"));
+  assert.ok(names.includes("Formandos · Ensino Médio"));
+});
+
+test("divide os alunos em dois grupos equilibrados, inclusive turmas maiores que quarenta", () => {
   assert.deepEqual(studentSplit(40), [20, 20]);
   assert.deepEqual(studentSplit(39), [20, 19]);
+  assert.deepEqual(studentSplit(41), [21, 20]);
   assert.deepEqual(studentSplit(1), [1, 0]);
 });
 
-test("rejeita grupos vazios, fracionários e acima da capacidade", () => {
-  for (const value of [0, -1, 1.5, MAX_VISITORS + 1, Number.NaN]) {
+test("rejeita quantidades vazias, fracionárias, inválidas ou fora da faixa segura", () => {
+  for (const value of [0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1]) {
     assert.throws(() => studentSplit(value), RangeError);
   }
+});
+
+test("calcula o valor do colaborador e do motorista por turno", () => {
+  assert.equal(staffShiftValue("Apoio", "integral"), 150);
+  assert.equal(staffShiftValue("Recepção", "meio-turno"), 75);
+  assert.equal(staffShiftValue("Recepção", "meio-turno-manha"), 75);
+  assert.equal(staffShiftValue("Motorista", "integral"), 220);
+  assert.equal(staffShiftValue("motorista de apoio", "meio-turno"), 110);
+  assert.equal(staffShiftValue("motorista de apoio", "meio-turno-manha"), 110);
+  assert.equal(staffShiftValue("Motorista", ""), null);
+});
+
+test("soma apenas os lançamentos dentro da semana selecionada", () => {
+  const total = staffScheduleTotal([
+    { date: "2030-01-06", value: 150 },
+    { date: "2030-01-07", value: 75 },
+    { date: "2030-01-13", value: 220 },
+  ], "2030-01-06", "2030-01-12");
+
+  assert.equal(total, 225);
+});
+
+test("consolida o fechamento semanal por colaborador", () => {
+  const totals = staffScheduleTotalsByPerson([
+    { staffId: "p1", staffName: "Ana", date: "2030-01-07", value: 150 },
+    { staffId: "p1", staffName: "Ana", date: "2030-01-08", value: 75 },
+    { staffId: "p2", staffName: "Bruno", date: "2030-01-07", value: 220 },
+  ], "2030-01-06", "2030-01-12");
+
+  assert.deepEqual(totals, [
+    { staffId: "p1", staffName: "Ana", value: 225, days: 2 },
+    { staffId: "p2", staffName: "Bruno", value: 220, days: 1 },
+  ]);
+});
+
+test("atualiza os fechamentos existentes com os lançamentos semanais atuais", () => {
+  const closedWeeks = [{
+    from: "2030-01-07",
+    to: "2030-01-11",
+    closedAt: "2030-01-13",
+    total: 225,
+    payments: [{ staffId: "p1", staffName: "Ana", days: 2, value: 225 }],
+  }];
+  const entries = [
+    { staffId: "p1", staffName: "Ana", date: "2030-01-07", value: 200 },
+    { staffId: "p1", staffName: "Ana", date: "2030-01-08", value: 75 },
+    { staffId: "p2", staffName: "Bruno", date: "2030-01-12", value: 300 },
+  ];
+
+  assert.deepEqual(refreshClosedStaffWeeks(closedWeeks, entries), [{
+    from: "2030-01-07",
+    to: "2030-01-11",
+    closedAt: "2030-01-13",
+    total: 275,
+    payments: [{ staffId: "p1", staffName: "Ana", days: 2, value: 275 }],
+  }]);
+  assert.equal(closedWeeks[0].total, 225);
+});
+
+test("consolida o maior valor estimado de energia, água e esgoto por evento", () => {
+  const summary = summarizeUtilityCosts({
+    students: 1132,
+    energy: { consumption: 132.376538666667, unit: "kWh", cost: 124.433946346667 },
+    water: { consumption: 13.3456, unit: "m³", cost: 216.19424 },
+    sewage: { cost: 151.335968 },
+  });
+
+  assert.ok(Math.abs(summary.total - 491.964154346667) < 1e-9);
+  assert.ok(Math.abs(summary.perStudent - 0.434597309493522) < 1e-12);
+  assert.equal(summary.rows[2].consumption, 0);
+});
+
+test("rejeita estimativa de utilidades com valor ou número de alunos inválido", () => {
+  assert.throws(() => summarizeUtilityCosts({
+    students: 0,
+    energy: { consumption: 1, unit: "kWh", cost: 1 },
+    water: { consumption: 1, unit: "m³", cost: 1 },
+    sewage: { cost: 1 },
+  }), RangeError);
+  assert.throws(() => summarizeUtilityCosts({
+    students: 1,
+    energy: { consumption: -1, unit: "kWh", cost: 1 },
+    water: { consumption: 1, unit: "m³", cost: 1 },
+    sewage: { cost: 1 },
+  }), RangeError);
+});
+
+test("soma no relatório acumulado todos os fechamentos e lançamentos financeiros, com ou sem data", () => {
+  const summary = summarizeExpenses([
+    { date: "2030-01-12", quantity: 3, unitCost: 5 },
+    { date: "2030-02-01", quantity: 4, unitCost: 8 },
+    { quantity: 2, unitCost: 10 },
+  ], [
+    { from: "2030-01-06", to: "2030-01-10", total: 150, payments: [{ value: 150 }] },
+    { from: "2030-01-13", to: "2030-01-17", payments: [{ value: 200 }, { value: 100 }] },
+    { from: "2030-02-03", to: "2030-02-07", total: 400 },
+  ]);
+
+  assert.equal(summary.paymentTotal, 850);
+  assert.equal(summary.financeTotal, 67);
+  assert.equal(summary.total, 917);
+  assert.equal(summary.closedWeeks.length, 3);
+  assert.equal(summary.financeItems.length, 3);
+});
+
+test("inclui a estimativa dos veículos no custo total acumulado", () => {
+  const summary = summarizeExpenses(
+    [{ quantity: 2, unitCost: 10 }],
+    [{ from: "2030-01-06", to: "2030-01-10", total: 150 }],
+    75.5,
+  );
+
+  assert.equal(summary.paymentTotal, 150);
+  assert.equal(summary.financeTotal, 20);
+  assert.equal(summary.vehicleOperatingTotal, 75.5);
+  assert.equal(summary.total, 245.5);
+});
+
+test("soma o valor único estimado de energia e água ao custo total acumulado", () => {
+  const summary = summarizeExpenses(
+    [{ quantity: 2, unitCost: 10 }],
+    [{ from: "2030-01-06", to: "2030-01-10", total: 150 }],
+    75.5,
+    [{
+      students: 10,
+      energy: { consumption: 2, unit: "kWh", cost: 8 },
+      water: { consumption: 2, unit: "m³", cost: 4 },
+      sewage: { cost: 3 },
+    }],
+  );
+
+  assert.deepEqual(summary.utilityCosts, {
+    energyMin: 8,
+    energyMax: 8,
+    waterMin: 4,
+    waterMax: 4,
+    sewageMin: 3,
+    sewageMax: 3,
+  });
+  assert.equal(summary.utilityEstimateMin, 15);
+  assert.equal(summary.utilityEstimateMax, 15);
+  assert.equal(summary.waterAndSewageMin, 7);
+  assert.equal(summary.waterAndSewageMax, 7);
+  assert.equal(summary.totalMin, 260.5);
+  assert.equal(summary.totalMax, 260.5);
+  assert.equal(summary.total, summary.totalMin);
+});
+
+test("calcula custos de ônibus só para visitas concluídas com veículo e distância cadastrada", () => {
+  const summary = calculateVehicleOperatingCosts([
+    { status: "concluída", schoolId: "s1", schoolName: "Escola A", site: "Case Viver", students: 20, vehicleIds: ["bus"] },
+    { status: "concluída", schoolId: "s2", schoolName: "Escola B", site: "Case Ilha Verde", students: 10, vehicleIds: ["van"] },
+    { status: "planejada", schoolId: "s1", schoolName: "Escola A", site: "Case Viver", students: 20, vehicleIds: ["bus"] },
+    { status: "concluída", schoolId: "s1", schoolName: "Escola A", site: "Case Viver", students: 20, vehicleIds: [] },
+  ], [
+    { id: "s1", name: "Escola A", distanceViver: 5.6 },
+    { id: "s2", name: "Escola B", distanceIlha: "" },
+  ], [
+    { id: "bus", name: "Ônibus", quantity: 1 },
+    { id: "van", name: "Van", quantity: 1 },
+  ], {
+    dieselPricePerLiter: 7.15,
+    kilometersPerLiter: 3.1,
+    tireCostPerKm: 0.21,
+    oilAndFiltersCostPerKm: 0.09,
+    mechanicalMaintenanceCostPerKm: 1,
+  }, []);
+
+  assert.equal(summary.trips, 2);
+  assert.equal(summary.missingDistance, 1);
+  assert.equal(summary.totalKm, 11.2);
+  assert.equal(summary.totalStudents, 20);
+  assert.equal(summary.bySchool.length, 1);
+  assert.ok(Math.abs(summary.totalCost - (11.2 * (7.15 / 3.1 + 1.3))) < 1e-10);
+});
+
+test("calcula custo usando apenas as unidades do veículo atribuídas à visita", () => {
+  const summary = calculateVehicleOperatingCosts([
+    {
+      status: "concluída",
+      schoolId: "s1",
+      schoolName: "Escola A",
+      site: "Case Viver",
+      students: 31,
+      vehicleIds: ["bus"],
+      vehicleCounts: { bus: 1 },
+    },
+  ], [
+    { id: "s1", name: "Escola A", distanceViver: 2.8 },
+  ], [
+    { id: "bus", name: "Ônibus Amarelo", capacity: 50, quantity: 3 },
+  ], {
+    dieselPricePerLiter: 7.15,
+    kilometersPerLiter: 3.1,
+    tireCostPerKm: 0.21,
+    oilAndFiltersCostPerKm: 0.09,
+    mechanicalMaintenanceCostPerKm: 1,
+  }, []);
+
+  assert.equal(summary.lines[0].vehicleCount, 1);
+  assert.equal(summary.lines[0].vehicleNames, "Ônibus Amarelo");
+  assert.equal(summary.totalKm, 5.6);
+});
+
+test("inclui os 18 turnos detalhados da planilha de novembro sem inventar o veículo específico", () => {
+  const summary = calculateVehicleOperatingCosts([], [], [], {
+    dieselPricePerLiter: 7.15,
+    kilometersPerLiter: 3.1,
+    tireCostPerKm: 0.21,
+    oilAndFiltersCostPerKm: 0.09,
+    mechanicalMaintenanceCostPerKm: 1,
+  });
+
+  assert.equal(summary.trips, 18);
+  assert.ok(Math.abs(summary.totalKm - 200.8) < 1e-10);
+  assert.equal(summary.totalStudents, 1097);
+  assert.equal(summary.lines[0].source, "Planilha · novembro/2026");
+  assert.equal(summary.lines[0].vehicleNames, "Ônibus · veículo não especificado");
+  assert.ok(Math.abs(summary.totalCost - 724.1754838709677) < 1e-10);
+  assert.deepEqual(summary.bySchool.map((school) => school.schoolName), ["Santa Isabel", "Viamópolis"]);
 });
 
 test("confirma que a agenda padrão dura exatamente quatro horas", () => {
@@ -32,8 +269,8 @@ test("confirma que a agenda padrão dura exatamente quatro horas", () => {
   assert.equal(DEFAULT_SCHEDULE.reduce((sum, block) => sum + block.minutes, 0), VISIT_DURATION_MINUTES);
 });
 
-test("mantém quatro agendas pedagógicas editáveis de exatamente quatro horas", () => {
-  assert.equal(DEFAULT_PROGRAMS.length, 4);
+test("mantém seis agendas pedagógicas editáveis de exatamente quatro horas", () => {
+  assert.equal(DEFAULT_PROGRAMS.length, 6);
   for (const program of DEFAULT_PROGRAMS) {
     assert.equal(validateSchedule(program.schedule), true, program.name);
     assert.equal(program.schedule.reduce((sum, block) => sum + block.minutes, 0), VISIT_DURATION_MINUTES);
@@ -94,6 +331,17 @@ test("gera a agenda do roteiro escolhido para uma turma sem divisão fictícia",
   assert.equal(timeline[0].groupBSize, 0);
 });
 
+test("gera agenda integrada para turmas maiores que quarenta alunos", () => {
+  const timeline = buildVisitTimeline({
+    students: 41,
+    startTime: "08:00",
+    mode: "interleaved",
+  });
+
+  assert.equal(timeline[1].groupASize, 21);
+  assert.equal(timeline[1].groupBSize, 20);
+});
+
 test("gera endereços válidos de rota no Google Maps", () => {
   const route = new URL(directionsUrl("Escola A, Viamão", "Case Viver"));
   assert.equal(route.hostname, "www.google.com");
@@ -118,6 +366,7 @@ test("estima insumos para visitas futuras e ignora visitas canceladas e passadas
   assert.equal(result.lines[0].quantity, 60);
   assert.equal(result.lines[0].subtotal, 150);
   assert.equal(result.lines[1].quantity, 120);
+  assert.equal(result.lines[1].subtotal, 0);
   assert.equal(result.total, 150);
   assert.equal(result.filledLines, 1);
 });
@@ -139,6 +388,38 @@ test("calcula itens do cardápio somente para as unidades correspondentes", () =
   assert.equal(result.lines[1].subtotal, 90);
   assert.equal(result.lines[2].quantity, 40);
   assert.equal(result.total, 114);
+});
+
+test("calcula lançamentos simplificados pela quantidade real e pelo valor unitário", () => {
+  const result = estimateVisitCosts([], [
+    { name: "Arroz", description: "Arroz para atividade", quantity: 5, unit: "kg", unitCost: 8.5, site: "Case Viver" },
+    { name: "Copos", description: "Copos descartáveis", quantity: 40, unit: "unidade", unitCost: 0.2, site: "Case Viver" },
+  ], "2030-01-01");
+
+  assert.equal(result.lines[0].quantity, 5);
+  assert.equal(result.lines[0].subtotal, 42.5);
+  assert.equal(result.lines[1].quantity, 40);
+  assert.equal(result.lines[1].subtotal, 8);
+  assert.equal(result.total, 50.5);
+});
+
+test("não inclui itens de limpeza e higiene na estimativa de custo da produção", () => {
+  const result = estimateVisitCosts([], [
+    { name: "Farinha", quantity: 2, unitCost: 4, category: "Produção" },
+    { name: "Detergente", quantity: 3, unitCost: 2, category: "Limpeza e higiene" },
+  ]);
+
+  assert.deepEqual(result.lines.map((line) => line.name), ["Farinha"]);
+  assert.equal(result.total, 8);
+});
+
+test("mantém itens de limpeza e higiene no custo total acumulado de despesas", () => {
+  const summary = summarizeExpenses([
+    { quantity: 2, unitCost: 5, category: "Limpeza e higiene" },
+  ], []);
+
+  assert.equal(summary.financeTotal, 10);
+  assert.equal(summary.total, 10);
 });
 
 test("formata CSV escapando aspas e mantendo colunas separadas", () => {

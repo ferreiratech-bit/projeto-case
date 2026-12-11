@@ -2,6 +2,7 @@ import {
   DEFAULT_SCHEDULE,
   DEFAULT_PROGRAMS,
   addMinutes,
+  calculateVehicleOperatingCosts,
   buildVisitTimeline,
   dateKey,
   directionsUrl,
@@ -11,9 +12,34 @@ import {
   formatDate,
   monthKey,
   parseDate,
+  refreshClosedStaffWeeks,
+  summarizeExpenses,
+  staffScheduleTotal,
+  staffScheduleTotalsByPerson,
+  staffShiftValue,
+  summarizeUtilityCosts,
   todayKey,
   validateSchedule,
 } from "./core.mjs";
+import {
+  DAIRY_COST_CENTERS,
+  DAIRY_EXPENSE_CENTERS,
+  DAIRY_PROCESS_MEASUREMENTS,
+  DAIRY_PROCESS_PRODUCTS,
+  DAIRY_PRODUCTS,
+  DAIRY_QUALITY_MEASUREMENTS,
+  DAIRY_QUALITY_RESULTS,
+  DAIRY_TECHNICAL_REFERENCE,
+  calculateBatchCosts,
+  calculateMilkCostPerLiter,
+  dairyMonth,
+  diagnoseDairyProcess,
+  milkBalanceThrough,
+  normalizeDairyData,
+  normalizeDairyQuality,
+  summarizeDairy,
+  validateMilkBalance,
+} from "./dairy.mjs";
 
 const STORAGE_KEY = "case-vivo.admin.v1";
 const COMPLEX_SCOPE = "Complexo (geral)";
@@ -32,17 +58,19 @@ const PAGE_TITLES = {
   visits: "Agenda e visitações",
   maintenance: "Manutenção",
   library: "Cadastros",
-  finance: "Cardápio e custos",
+  finance: "Compras/Produção",
   reports: "Relatórios",
   settings: "Configurações",
   "case-space": "Unidade",
+  dairy: "Laticínio · CASE Agro",
 };
 const LIBRARY_TABS = {
   schools: { title: "Escolas", action: "school", add: "Cadastrar escola", columns: ["Escola / origem", "Distância", "Deslocamento", "Contato", "Ações"] },
   spaces: { title: "Espaços", action: "space", add: "Cadastrar espaço", columns: ["Espaço", "Unidade", "Descrição", "Ações"] },
   equipment: { title: "Equipamentos", action: "equipment", add: "Cadastrar equipamento", columns: ["Equipamento", "Unidade", "Quantidade", "Condição", "Ações"] },
   vehicles: { title: "Veículos", action: "vehicle", add: "Cadastrar veículo", columns: ["Veículo", "Unidade", "Assentos por veículo", "Unidades", "Ações"] },
-  staff: { title: "Colaboradores", action: "staff", add: "Cadastrar colaborador", columns: ["Colaborador", "Atuação", "Contato", "Horas programadas", "Ações"] },
+  staff: { title: "Colaboradores", action: "staff", add: "Cadastrar colaborador", columns: ["Colaborador", "Atuação", "Contato", "Ações"] },
+  uniforms: { title: "Uniformes", action: "uniform", add: "Cadastrar uniforme", columns: ["Peça", "Unidade", "Tamanho", "Quantidade em estoque", "Custo unitário (R$)", "Observações", "Ações"] },
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -61,6 +89,13 @@ const localDate = (offset = 0) => {
   date.setDate(date.getDate() + offset);
   return dateKey(date);
 };
+function currentWeekRange() {
+  const start = parseDate(localDate()) ?? new Date();
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = new Date(start);
+  end.setDate(end.getDate() + 4);
+  return { from: dateKey(start), to: dateKey(end) };
+}
 const startOfMonth = (date = new Date()) => `${dateKey(new Date(date.getFullYear(), date.getMonth(), 1))}`;
 const endOfMonth = (date = new Date()) => `${dateKey(new Date(date.getFullYear(), date.getMonth() + 1, 0))}`;
 
@@ -124,8 +159,30 @@ function makeDefaultState() {
     ],
     vehicles: [],
     staff: [],
+    uniforms: [],
+    uniformTransactions: [],
+    staffSchedules: [],
+    closedStaffWeeks: [],
     financeItems: [],
+    utilityEstimates: [{
+      id: "case-viver-energia-agua-2026-11",
+      site: "Case Viver",
+      period: "10 a 25 de novembro de 2026",
+      students: 1132,
+      turns: 19,
+      method: "Estimativa assistida por IA com base em fotos dos equipamentos e premissas de uso. A taxa de esgoto considera 70% e depende de haver rede pública; não representa leitura de medidor ou fatura.",
+      energy: { consumption: 132.376538666667, unit: "kWh", cost: 124.433946346667 },
+      water: { consumption: 13.3456, unit: "m³", cost: 216.19424 },
+      sewage: { cost: 151.335968 },
+    }],
+    fiscalNotes: [],
     documents: [],
+    dairy: {
+      milkTransfers: [],
+      costEntries: [],
+      productionBatches: [],
+      collaborators: [],
+    },
     settings: {
       name: "CASE VIVER",
       caseViverAddress: "",
@@ -134,6 +191,15 @@ function makeDefaultState() {
       interleavedSchedule: DEFAULT_SCHEDULE.map((block) => ({ ...block })),
       calendarMonth: monthKey(new Date()),
       libraryTab: "schools",
+      staffWeekFrom: currentWeekRange().from,
+      staffWeekTo: currentWeekRange().to,
+      vehicleOperatingCosts: {
+        dieselPricePerLiter: 7.15,
+        kilometersPerLiter: 3.1,
+        tireCostPerKm: 0.21,
+        oilAndFiltersCostPerKm: 0.09,
+        mechanicalMaintenanceCostPerKm: 1,
+      },
     },
   };
 }
@@ -146,7 +212,7 @@ function readState(raw = localStorage.getItem(STORAGE_KEY)) {
   } catch (error) {
     throw new Error(`Não foi possível ler os dados salvos. Exporte o arquivo de dados antes de limpar o armazenamento. ${error.message}`);
   }
-  if (!parsed || ![1, 2].includes(parsed.version)) {
+  if (!parsed || ![1, 2].includes(parsed.version ?? 2)) {
     throw new Error("Os dados salvos pertencem a outra versão do sistema. Exporte-os antes de continuar.");
   }
   const defaults = makeDefaultState();
@@ -155,33 +221,84 @@ function readState(raw = localStorage.getItem(STORAGE_KEY)) {
     return [...current, ...seeded.filter((record) => !present.has(`${record.name.toLocaleLowerCase("pt-BR")}|${record.site}`))];
   };
   for (const key of ["visits", "maintenance", "schools", "spaces", "equipment", "vehicles", "staff", "financeItems"]) {
-    if (!Array.isArray(parsed[key])) throw new Error(`Os dados salvos para “${key}” estão incompletos. Faça uma cópia antes de restaurar um backup válido.`);
+    if (parsed[key] !== undefined && !Array.isArray(parsed[key])) {
+      throw new Error(`Os dados salvos para “${key}” estão incompletos. Faça uma cópia antes de restaurar um backup válido.`);
+    }
+  }
+  if (parsed.uniforms !== undefined && !Array.isArray(parsed.uniforms)) {
+    throw new Error("Os dados salvos para uniformes estão incompletos.");
+  }
+  if (parsed.uniformTransactions !== undefined && !Array.isArray(parsed.uniformTransactions)) {
+    throw new Error("Os lançamentos de uniformes estão incompletos.");
+  }
+  if (parsed.staffSchedules !== undefined && !Array.isArray(parsed.staffSchedules)) {
+    throw new Error("Os lançamentos diários dos colaboradores estão incompletos. Faça uma cópia antes de restaurar um backup válido.");
+  }
+  if (parsed.closedStaffWeeks !== undefined && !Array.isArray(parsed.closedStaffWeeks)) {
+    throw new Error("Os fechamentos semanais dos colaboradores estão incompletos.");
+  }
+  if (parsed.fiscalNotes !== undefined && !Array.isArray(parsed.fiscalNotes)) {
+    throw new Error("Os dados salvos para notas fiscais estão incompletos.");
+  }
+  if (parsed.utilityEstimates !== undefined && !Array.isArray(parsed.utilityEstimates)) {
+    throw new Error("Os dados salvos para estimativas de energia e água estão incompletos.");
   }
   validateSchedule(parsed.settings?.schedule ?? defaults.settings.schedule);
   validateSchedule(parsed.settings?.interleavedSchedule ?? parsed.settings?.schedule ?? defaults.settings.interleavedSchedule);
-  const programs = parsed.programs ?? defaults.programs;
+  const programs = (parsed.programs ?? defaults.programs).map((program) => {
+    const defaultProgram = defaults.programs.find((item) => item.id === program.id);
+    return defaultProgram ? { ...defaultProgram, ...program, schedule: program.schedule ?? defaultProgram.schedule } : program;
+  });
+  for (const defaultProgram of defaults.programs) {
+    if (!programs.some((program) => program.id === defaultProgram.id)) {
+      programs.push(structuredClone(defaultProgram));
+    }
+  }
   for (const program of programs) validateSchedule(program.schedule);
+  const version = parsed.version ?? 2;
+  const staff = parsed.staff ?? defaults.staff;
   return {
     ...defaults,
     ...parsed,
     version: 2,
     programs: structuredClone(programs),
-    maintenance: parsed.version === 1 && parsed.maintenance.length === 0 ? defaults.maintenance : parsed.maintenance,
-    spaces: parsed.version === 1 ? mergeLibrary(parsed.spaces, defaults.spaces) : parsed.spaces,
-    equipment: parsed.version === 1 ? mergeLibrary(parsed.equipment, defaults.equipment) : parsed.equipment,
-    staff: parsed.staff
+    uniforms: parsed.uniforms ?? defaults.uniforms,
+    uniformTransactions: parsed.uniformTransactions ?? defaults.uniformTransactions,
+    maintenance: version === 1 && parsed.maintenance?.length === 0 ? defaults.maintenance : (parsed.maintenance ?? defaults.maintenance),
+    spaces: version === 1 ? mergeLibrary(parsed.spaces ?? defaults.spaces, defaults.spaces) : (parsed.spaces ?? defaults.spaces),
+    equipment: version === 1 ? mergeLibrary(parsed.equipment ?? defaults.equipment, defaults.equipment) : (parsed.equipment ?? defaults.equipment),
+    staff: staff
       .filter((person) => person.notes !== "Nome na equipe responsável indicada pela proposta; a função individual não está especificada.")
       .map((person) => ({
         ...person,
         role: person.role === "Equipe indicada na proposta" ? "Função a confirmar" : person.role,
       })),
-    financeItems: parsed.financeItems
+    staffSchedules: (parsed.staffSchedules ?? defaults.staffSchedules).map((entry) => ({
+      ...entry,
+      staffName: entry.staffName || staff.find((person) => person.id === entry.staffId)?.name || "Colaborador removido",
+      role: entry.role || staff.find((person) => person.id === entry.staffId)?.role || "",
+      value: Number(entry.value || 0),
+    })),
+    closedStaffWeeks: parsed.closedStaffWeeks ?? defaults.closedStaffWeeks,
+    utilityEstimates: parsed.utilityEstimates ?? defaults.utilityEstimates,
+    fiscalNotes: parsed.fiscalNotes ?? defaults.fiscalNotes,
+    financeItems: (parsed.financeItems ?? defaults.financeItems)
       .filter((item) => !isExampleMenuItem(item))
-      .map((item) => ({ ...item, site: item.site || COMPLEX_SCOPE })),
+      .map((item) => ({
+        ...item,
+        description: item.description || item.name || "",
+        quantity: item.quantity ?? item.perStudent ?? 0,
+        site: item.site || COMPLEX_SCOPE,
+      })),
     documents: Array.isArray(parsed.documents) ? parsed.documents : defaults.documents,
+    dairy: normalizeDairyData(parsed.dairy ?? defaults.dairy),
     settings: {
       ...defaults.settings,
       ...(parsed.settings ?? {}),
+      vehicleOperatingCosts: {
+        ...defaults.settings.vehicleOperatingCosts,
+        ...(parsed.settings?.vehicleOperatingCosts ?? {}),
+      },
       interleavedSchedule: parsed.settings?.interleavedSchedule
         ?? parsed.settings?.schedule
         ?? defaults.settings.interleavedSchedule,
@@ -194,12 +311,14 @@ let restoredFormDrafts = [];
 let activePage = "dashboard";
 let activeUnit = CASE_UNITS[0].name;
 let calendarMonth = parseDate(`${monthKey(new Date())}-01`);
-let reportArea = "visits";
+let reportArea = "expenses";
 let reportFrom = startOfMonth();
 let reportTo = endOfMonth();
 let reportData = { columns: [], rows: [], stats: [] };
 let libraryQuery = "";
+let financeCategoryFilter = "all";
 let toastTimer;
+let pendingDocumentUpload = null;
 
 const storageAvailable = (() => {
   try {
@@ -209,8 +328,78 @@ const storageAvailable = (() => {
   }
 })();
 
+function getDocumentDatabase() {
+  return new Promise((resolve, reject) => {
+    if (typeof indexedDB === "undefined") {
+      reject(new Error("IndexedDB indisponível neste navegador."));
+      return;
+    }
+    const request = indexedDB.open("case-vivo-documents", 1);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains("documents")) database.createObjectStore("documents", { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function saveDocumentFile(document) {
+  const database = await getDocumentDatabase();
+  await new Promise((resolve, reject) => {
+    const transaction = database.transaction("documents", "readwrite");
+    transaction.objectStore("documents").put({ id: document.id, dataUrl: document.dataUrl });
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error);
+  });
+  database.close();
+}
+
+async function deleteDocumentFile(id) {
+  const database = await getDocumentDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction("documents", "readwrite");
+      transaction.objectStore("documents").delete(id);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error);
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function loadDocumentFiles(documents) {
+  try {
+    const database = await getDocumentDatabase();
+    const restored = await Promise.all(documents.map((document) => new Promise((resolve, reject) => {
+      const request = database.transaction("documents", "readonly").objectStore("documents").get(document.id);
+      request.onsuccess = () => resolve({ ...document, dataUrl: request.result?.dataUrl || document.dataUrl || "" });
+      request.onerror = () => reject(request.error);
+    })));
+    database.close();
+    return restored;
+  } catch (error) {
+    console.warn("Não foi possível restaurar os documentos do armazenamento local:", error);
+    return documents;
+  }
+}
+
 function persist() {
-  const serialized = JSON.stringify(state);
+  const documents = state.documents ?? [];
+  const fiscalNotes = state.fiscalNotes ?? [];
+  state.closedStaffWeeks = refreshClosedStaffWeeks(state.closedStaffWeeks || [], state.staffSchedules || []);
+  documents.forEach((document) => {
+    if (document.dataUrl) saveDocumentFile(document).catch((error) => console.error("Não foi possível salvar o documento localmente:", error));
+  });
+  fiscalNotes.forEach((note) => {
+    if (note.dataUrl) saveDocumentFile(note).catch((error) => console.error("Não foi possível salvar a nota fiscal localmente:", error));
+  });
+  const serialized = JSON.stringify({
+    ...state,
+    documents: documents.map(({ dataUrl, ...metadata }) => metadata),
+    fiscalNotes: fiscalNotes.map(({ dataUrl, ...metadata }) => metadata),
+  });
   try {
     localStorage.setItem(STORAGE_KEY, serialized);
     if (localStorage.getItem(STORAGE_KEY) !== serialized) throw new Error("o navegador não confirmou a gravação local dos dados");
@@ -239,7 +428,7 @@ function updateStorageStatus(online) {
   const copy = card?.querySelector("span:last-child small");
   if (!card || !indicator || !copy) return;
   indicator.classList.toggle("offline", !online);
-  copy.textContent = online ? "Dados compartilhados em todos os computadores" : "Apenas cópia local; verifique o servidor";
+  copy.textContent = online ? "Dados compartilhados em todos os computadores" : "Dados locais neste navegador; GitHub Pages não compartilha entre computadores";
 }
 
 let formImportTimer;
@@ -333,9 +522,12 @@ function go(page) {
   });
   $$(".nav-link").forEach((link) => link.classList.toggle(
     "active",
-    link.dataset.nav === page || (page === "case-space" && link.dataset.unit === activeUnit),
+    link.dataset.nav === page
+      || (page === "case-space" && link.dataset.unit === activeUnit)
+      || (page === "dairy" && link.dataset.unit === "Case Agro"),
   ));
   $("#breadcrumb-current").textContent = pageTitle;
+  $("#header-add").hidden = page === "dairy" || (page === "case-space" && activeUnit === "Case Agro");
   $("#sidebar").classList.remove("open");
   updateMenuToggle();
   renderPage(page);
@@ -348,6 +540,7 @@ function renderPage(page) {
   const renderers = {
     dashboard: renderDashboard,
     "case-space": renderCaseSpace,
+    dairy: renderDairy,
     programs: renderPrograms,
     agenda: renderAgenda,
     visits: renderVisits,
@@ -414,7 +607,10 @@ function renderDashboard() {
   const nextVisits = getNextVisits();
   const nextStudents = nextVisits.reduce((sum, visit) => sum + Number(visit.students || 0), 0);
   const openTasks = state.maintenance.filter((task) => task.status !== "concluída").length;
-  const forecast = estimateVisitCosts(nextVisits, state.financeItems).total;
+  const effectiveCost = state.financeItems.reduce(
+    (sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0),
+    0,
+  );
   const unitCards = CASE_UNITS.map((unit) => `
     <button class="unit-orbit-card ${unit.tone}" data-unit="${escapeAttribute(unit.name)}" aria-label="Abrir ${escapeAttribute(unit.name)}">
       <span class="unit-orbit-icon" aria-hidden="true">${unit.icon}</span>
@@ -425,7 +621,7 @@ function renderDashboard() {
     </button>`).join("");
   const modules = [
     { title: "Equipamentos", description: "Inventário por CASE", icon: "▤", action: "open-module", module: "equipment" },
-    { title: "Cardápio", description: "Quantidades e custo por aluno", icon: "◉", action: "open-module", module: "menu" },
+    { title: "Compras/Produção", description: "Compras de ingredientes e utensílios para produção", icon: "◉", action: "open-module", module: "menu" },
     { title: "Colaboradores", description: "Cadastro manual por unidade", icon: "◎", action: "open-module", module: "staff" },
     { title: "Agenda", description: "Visitas, datas e grupos", icon: "▦", nav: "agenda" },
     { title: "Manutenção", description: "Demandas e prazos", icon: "⌁", nav: "maintenance" },
@@ -443,10 +639,10 @@ function renderDashboard() {
       <span class="module-arrow">↗</span>
     </button>`).join("");
   $("#page-dashboard").innerHTML = `
-    <section class="complex-cover" aria-label="Complexo Ambiental Sustentável e Educacional">
+    <section class="complex-cover" aria-label="Complexo|Ambiental|Sustentável|Educacional">
       <div class="cover-copy">
         <div class="cover-eyebrow"><span></span> PROJETO PEDAGÓGICO · PAINEL ADMINISTRATIVO</div>
-        <h1>COMPLEXO AMBIENTAL <em>SUSTENTÁVEL E EDUCACIONAL</em></h1>
+        <h1>COMPLEXO<span class="cover-separator">|</span><wbr>AMBIENTAL<span class="cover-separator">|</span><wbr><em>SUSTENTÁVEL<span class="cover-separator">|</span><wbr>EDUCACIONAL</em></h1>
         <p>Uma proposta integrada de educação, natureza e sustentabilidade. Acesse cada eixo do complexo e organize os dados pedagógicos, operacionais e econômicos.</p>
         <div class="cover-signature"><span>4 EIXOS</span><i></i><span>1 PONTO COMERCIAL</span><i></i><span>UM COMPLEXO</span></div>
       </div>
@@ -454,9 +650,12 @@ function renderDashboard() {
     </section>
     <section class="home-section document-manager">
       <div class="document-manager-heading">
-        <div><div class="eyebrow">PROPOSTA PEDAGÓGICA ENCAMINHADA</div><h2>Gerenciamento de documentos</h2><p>Organize arquivos PDF ou Word relacionados ao projeto pedagógico.</p></div>
-        <label class="button document-upload-button" for="document-upload"><span aria-hidden="true">＋</span> Inserir Documento (PDF / Word)</label>
-        <input class="document-upload-input" id="document-upload" type="file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        <div><div class="eyebrow">PROPOSTA PEDAGÓGICA ENCAMINHADA</div><h2>Gerenciamento de documentos</h2><p>Organize arquivos PDF, Word e planilhas Excel relacionadas ao projeto pedagógico.</p></div>
+        <div class="document-upload-actions">
+          <label class="button document-upload-button" for="document-upload"><span aria-hidden="true">＋</span> Selecionar documento / planilha</label>
+          <button class="button button-primary" type="button" data-action="save-document" ${pendingDocumentUpload ? "" : "disabled"}>Salvar documento</button>
+        </div>
+        <input class="document-upload-input" id="document-upload" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
       </div>
       <div class="document-list" id="document-list">
         ${state.documents.map((document) => {
@@ -464,16 +663,16 @@ function renderDashboard() {
           const size = document.size ? `${Math.max(1, Math.round(document.size / 1024))} KB` : "Tamanho não informado";
           const isPdf = document.type === "pdf";
           const action = isPdf ? "open-document" : "download-document";
-          const actionLabel = isPdf ? "Abrir PDF" : "Baixar Word";
-          return `<article class="document-item"><div class="document-file-icon">${escapeHtml(extension)}</div><div class="document-file-info"><strong>${escapeHtml(document.name)}</strong><small>${escapeHtml(size)}${document.addedAt ? ` · Adicionado em ${escapeHtml(document.addedAt)}` : ""}</small></div><button class="document-open" type="button" data-action="${action}" data-id="${escapeAttribute(document.id)}" ${document.dataUrl ? "" : "disabled"}>${actionLabel}</button><button class="document-delete" type="button" data-action="delete-document" data-id="${escapeAttribute(document.id)}" title="Excluir ${escapeAttribute(document.name)}" aria-label="Excluir ${escapeAttribute(document.name)}">🗑<span>Excluir</span></button></article>`;
-        }).join("") || `<div class="document-empty"><span>▤</span><strong>Nenhum documento anexado</strong><small>Use o botão acima para inserir um PDF ou arquivo Word.</small></div>`}
+          const actionLabel = isPdf ? "Abrir PDF" : ["xls", "xlsx", "csv"].includes(document.type) ? "Baixar planilha" : "Baixar Word";
+          return `<article class="document-item"><div class="document-file-icon">${escapeHtml(extension)}</div><div class="document-file-info"><strong>${escapeHtml(document.name)}</strong><small>${escapeHtml(size)}${document.addedAt ? ` · Adicionado em ${escapeHtml(document.addedAt)}` : ""}</small></div><button class="document-open" type="button" data-action="${action}" data-id="${escapeAttribute(document.id)}">${actionLabel}</button><button class="document-delete" type="button" data-action="delete-document" data-id="${escapeAttribute(document.id)}" title="Excluir ${escapeAttribute(document.name)}" aria-label="Excluir ${escapeAttribute(document.name)}">🗑<span>Excluir</span></button></article>`;
+        }).join("") || `<div class="document-empty"><span>▤</span><strong>Nenhum documento anexado</strong><small>Use o botão acima para inserir um PDF, arquivo Word ou planilha Excel.</small></div>`}
       </div>
     </section>
     <section class="overview-strip" aria-label="Resumo quantitativo e econômico">
       <div class="overview-item"><span class="overview-label">VISITAÇÕES PREVISTAS</span><strong>${nextVisits.length}</strong><small>${nextStudents} alunos cadastrados</small></div>
       <div class="overview-item"><span class="overview-label">DEMANDAS EM ABERTO</span><strong>${openTasks}</strong><small>manutenções a acompanhar</small></div>
       <div class="overview-item"><span class="overview-label">EQUIPE CADASTRADA</span><strong>${state.staff.length}</strong><small>${state.staff.length ? "nomes inseridos manualmente" : "aguardando cadastro manual"}</small></div>
-      <div class="overview-item overview-finance"><span class="overview-label">CUSTO PROJETADO</span><strong>${escapeHtml(formatCurrency(forecast))}</strong><small>estimativa com os valores cadastrados</small></div>
+      <div class="overview-item overview-finance"><span class="overview-label">CUSTO EFETIVO</span><strong>${escapeHtml(formatCurrency(effectiveCost))}</strong><small>total dos lançamentos realizados</small></div>
     </section>
     <section class="home-section">
       <div class="home-section-heading"><div><div class="eyebrow">NAVEGAÇÃO DO COMPLEXO</div><h2>Escolha um eixo para acessar</h2></div><span class="home-section-note">Cada janela organiza os dados da sua unidade</span></div>
@@ -489,39 +688,266 @@ function renderCaseSpace() {
   const unit = CASE_UNITS.find((entry) => entry.name === activeUnit);
   if (!unit) throw new Error("Unidade do complexo não encontrada.");
   const equipment = state.equipment.filter((item) => item.site === unit.name);
-  const menu = state.financeItems.filter((item) => item.site === unit.name || item.site === COMPLEX_SCOPE);
-  const staff = state.staff.filter((person) => person.site === unit.name || person.site === COMPLEX_SCOPE || !person.site);
-  const visits = getNextVisits().filter((visit) => visit.site === unit.name);
+  const unitCosts = state.financeItems.filter((item) => item.site === unit.name);
+  const staff = state.staff.filter((person) => person.site === unit.name);
+  const visits = [...state.visits]
+    .filter((visit) => visit.site === unit.name)
+    .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
   const pupils = visits.reduce((sum, visit) => sum + Number(visit.students || 0), 0);
-  const menuProjection = estimateVisitCosts(visits, menu).total;
+  const unitStaffIds = new Set(staff.map((person) => person.id));
+  const closedWeeks = refreshClosedStaffWeeks(state.closedStaffWeeks || [], state.staffSchedules || [])
+    .map((week) => ({
+      ...week,
+      payments: (week.payments || []).filter((payment) => unitStaffIds.has(payment.staffId)),
+    }))
+    .filter((week) => (week.payments || []).length > 0)
+    .map((week) => ({
+      ...week,
+      total: (week.payments || []).reduce((sum, payment) => sum + Number(payment.value || 0), 0),
+    }));
+  const vehicleCosts = calculateVehicleOperatingCosts(
+    visits,
+    state.schools,
+    state.vehicles,
+    state.settings.vehicleOperatingCosts,
+  );
+  const unitUtilities = (state.utilityEstimates || []).filter((estimate) =>
+    estimate.site === unit.name || estimate.site === COMPLEX_SCOPE
+  );
+  const expenseSummary = summarizeExpenses(unitCosts, closedWeeks, vehicleCosts.totalCost, unitUtilities);
+  const menuProjection = expenseSummary.totalMax;
+  const unitCostMetric = unit.name === "Case Agro"
+    ? ""
+    : `<span><strong>${escapeHtml(formatCurrency(menuProjection))}</strong> custos desta unidade</span>`;
+  const cleaningTotal = unitCosts
+    .filter((item) => item.category === "Limpeza e higiene")
+    .reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0);
+  const productionTotal = expenseSummary.financeTotal - cleaningTotal;
   const itemRows = equipment.map((item) => `<tr><td><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.condition || "Condição a confirmar")}</small></td><td>${item.quantity === null || item.quantity === "" || item.quantity === undefined ? "A informar" : Number(item.quantity)}</td><td><div class="table-actions"><button class="table-action" data-action="edit-equipment" data-id="${escapeAttribute(item.id)}">Editar</button><button class="table-action delete" data-action="delete-library" data-tab="equipment" data-id="${escapeAttribute(item.id)}">Excluir</button></div></td></tr>`).join("");
-  const menuRows = menu.map((item) => `<tr><td><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.category)} · ${Number(item.perStudent)} ${escapeHtml(item.unit || "unid.")} por aluno</small></td><td>${escapeHtml(formatCurrency(item.unitCost))}</td><td><strong>${escapeHtml(formatCurrency(Number(item.unitCost || 0) * Number(item.perStudent || 0) * pupils))}</strong><small>projeção para ${pupils} aluno(s)</small></td><td><div class="table-actions"><button class="table-action" data-action="edit-finance-item" data-id="${escapeAttribute(item.id)}">Editar</button><button class="table-action delete" data-action="delete-library" data-tab="financeItems" data-id="${escapeAttribute(item.id)}">Excluir</button></div></td></tr>`).join("");
+  const menuRows = unitCosts.map((item) => {
+    const quantity = Number(item.quantity ?? item.perStudent ?? 0);
+    const total = quantity * Number(item.unitCost || 0);
+    return `<tr><td><strong>${escapeHtml(item.description || item.name)}</strong><small>${escapeHtml(item.category || "Alimentação")}</small></td><td>${quantity} ${escapeHtml(item.unit || "unidade")}</td><td>${escapeHtml(formatCurrency(item.unitCost))}</td><td><strong>${escapeHtml(formatCurrency(total))}</strong><div class="table-actions"><button class="table-action" data-action="edit-finance-item" data-id="${escapeAttribute(item.id)}">Editar</button><button class="table-action delete" data-action="delete-library" data-tab="financeItems" data-id="${escapeAttribute(item.id)}">Excluir</button></div></td></tr>`;
+  }).join("");
+  const visitRows = visits.map((visit) => {
+    const school = escapeHtml(visit.schoolName || getSchoolName(visit));
+    const staffNames = (visit.staffAssignments ?? []).map((assignment) => getStaffName(assignment.staffId)).join(", ");
+    return `<tr><td><strong>${escapeHtml(formatDate(visit.date, { day: "numeric", month: "short", year: "numeric" }))}</strong><small>${escapeHtml(visit.startTime)}–${escapeHtml(addMinutes(visit.startTime, 240))}</small></td><td><strong>${school}</strong><small>${escapeHtml(visit.title || "Visitação pedagógica")}</small></td><td>${Number(visit.students)} alunos</td><td>${escapeHtml(staffNames || "Equipe não atribuída")}</td><td>${statusPill(visit.status)}</td><td><button class="table-action" data-action="edit-visit" data-id="${escapeAttribute(visit.id)}">Abrir</button></td></tr>`;
+  }).join("");
   const staffRows = staff.map((person) => {
     const assignedHours = visits.reduce((sum, visit) => sum + (visit.staffAssignments ?? []).filter((assignment) => assignment.staffId === person.id).reduce((hours, assignment) => hours + Number(assignment.hours || 0), 0), 0);
     return `<tr><td><strong>${escapeHtml(person.name)}</strong></td><td>${escapeHtml(person.role || "Atuação a definir")}</td><td>${assignedHours || "—"}${assignedHours ? " h" : ""}</td><td><div class="table-actions"><button class="table-action" data-action="edit-staff" data-id="${escapeAttribute(person.id)}">Editar</button><button class="table-action delete" data-action="delete-library" data-tab="staff" data-id="${escapeAttribute(person.id)}">Excluir</button></div></td></tr>`;
   }).join("");
+  const unitStaffPanel = unit.name === "Case Agro"
+    ? ""
+    : `<section class="unit-module-panel unit-staff-panel">
+        <div class="unit-module-heading"><div><span class="unit-module-icon staff-icon">◎</span><div><h2>Colaboradores</h2><p>${staff.length} nome(s) cadastrado(s) manualmente</p></div></div><button class="button button-primary button-small" data-action="add-unit-staff">＋ Incluir nome</button></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>Atividade</th><th>Horas programadas</th><th>Ações</th></tr></thead><tbody>${staffRows || `<tr><td colspan="4" class="table-empty">Nenhum colaborador cadastrado. A lista permanece em branco até você incluir os nomes.</td></tr>`}</tbody></table></div>
+      </section>`;
+  const isAgroUnit = unit.name === "Case Agro";
+  const currentDairyMonth = monthKey(new Date());
+  const currentDairySummary = isAgroUnit ? summarizeDairy(currentDairyMonth, state.dairy) : null;
+  const unitActivityPanels = isAgroUnit
+    ? ""
+    : `<section class="unit-module-panel">
+        <div class="unit-module-heading"><div><span class="unit-module-icon">▦</span><div><h2>Histórico de visitações</h2><p>${visits.length} registro(s) desta unidade</p></div></div><div class="toolbar-group"><button class="button button-outline button-small" data-action="print-unit-visits" data-print-unit="${escapeAttribute(unit.name)}">▤ Imprimir histórico</button><button class="button button-primary button-small" data-action="new-visit">＋ Nova visitação</button></div></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Visitação</th><th>Participantes</th><th>Equipe</th><th>Status</th><th>Ações</th></tr></thead><tbody>${visitRows || `<tr><td colspan="6" class="table-empty">Nenhuma visitação cadastrada para ${escapeHtml(unit.name)}.</td></tr>`}</tbody></table></div>
+      </section>
+      <section class="unit-module-panel">
+        <div class="unit-module-heading"><div><span class="unit-module-icon">▤</span><div><h2>Equipamentos</h2><p>${equipment.length} registro(s) nesta unidade</p></div></div><button class="button button-primary button-small" data-action="add-unit-equipment">＋ Incluir</button></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Equipamento</th><th>Quantidade</th><th>Ações</th></tr></thead><tbody>${itemRows || `<tr><td colspan="3" class="table-empty">Nenhum equipamento cadastrado para ${escapeHtml(unit.name)}. Use “Incluir” para começar.</td></tr>`}</tbody></table></div>
+      </section>`;
+  const unitHeroMetrics = isAgroUnit
+    ? ""
+    : `<div class="unit-hero-metrics"><span><strong>${visits.length}</strong> visitações registradas</span><span><strong>${pupils}</strong> alunos</span>${unitCostMetric}</div>`;
+  const unitSharedLinks = isAgroUnit
+    ? `<button class="button button-outline" data-nav="maintenance">Abrir manutenção</button><button class="button button-outline" data-nav="reports">Ver relatórios</button>`
+    : `<button class="button button-outline" data-nav="agenda">Abrir agenda de visitas</button><button class="button button-outline" data-nav="maintenance">Abrir manutenção</button><button class="button button-outline" data-nav="reports">Ver relatórios</button>`;
+  const costPanel = isAgroUnit
+    ? `<section class="unit-module-panel dairy-entry-panel">
+        <div class="unit-module-heading"><div><span class="unit-module-icon meal-icon">◉</span><div><h2>Laticínio · centro de custo inicial</h2><p>Produção própria de leite Jersey e fabricação de derivados</p></div></div><button class="button button-primary button-small" data-action="open-dairy-module">Abrir Laticínio</button></div>
+        <div class="dairy-entry-summary"><span><strong>${currentDairySummary.litersAccepted.toLocaleString("pt-BR")} L</strong> leite liberado no mês</span><span><strong>${currentDairySummary.batches.length}</strong> lote(s) de fabricação</span><span><strong>${currentDairySummary.milkCostPerLiter === null ? "Pendente" : escapeHtml(formatCurrency(currentDairySummary.milkCostPerLiter))}</strong> custo do leite por litro</span></div>
+      </section>`
+    : `<section class="unit-module-panel">
+        <div class="unit-module-heading"><div><span class="unit-module-icon meal-icon">◉</span><div><h2>Consumo e custos acumulados</h2><p>Mesmo custo total exibido no relatório geral · ${escapeHtml(formatCurrency(menuProjection))}</p></div></div><button class="button button-primary button-small" data-action="add-unit-menu">＋ Novo lançamento</button></div>
+        <div class="unit-cost-summary">
+          <div><span>Fechamentos da equipe</span><strong>${escapeHtml(formatCurrency(expenseSummary.paymentTotal))}</strong></div>
+          <div><span>Compras/Produção</span><strong>${escapeHtml(formatCurrency(productionTotal))}</strong></div>
+          <div><span>Limpeza e higiene</span><strong>${escapeHtml(formatCurrency(cleaningTotal))}</strong></div>
+          <div><span>Veículos</span><strong>${escapeHtml(formatCurrency(expenseSummary.vehicleOperatingTotal))}</strong></div>
+          <div><span>Energia elétrica</span><strong>${escapeHtml(formatCurrency(expenseSummary.utilityCosts.energyMax))}</strong></div>
+          <div><span>Água e esgoto</span><strong>${escapeHtml(formatCurrency(expenseSummary.waterAndSewageMax))}</strong></div>
+          <div class="unit-cost-total"><span>Custo total acumulado</span><strong>${escapeHtml(formatCurrency(menuProjection))}</strong></div>
+        </div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Descrição</th><th>Quantidade</th><th>Valor unitário</th><th>Valor total</th></tr></thead><tbody>${menuRows || `<tr><td colspan="4" class="table-empty">Nenhum custo lançado para esta unidade.</td></tr>`}</tbody></table></div>
+        <p class="unit-module-note">O total acima reúne todos os custos do CASE VIVER cadastrados no relatório geral.</p>
+      </section>`;
   $("#page-case-space").innerHTML = `
     <section class="unit-page-hero ${unit.tone}">
       <button class="unit-back-link" data-nav="dashboard">← Voltar ao complexo</button>
       <div class="unit-page-hero-content"><span class="unit-page-emblem">${unit.icon}</span><div><div class="eyebrow">${unit.code} · EIXO DO COMPLEXO</div><h1>${escapeHtml(unit.name)}</h1><p>${escapeHtml(unit.description)}</p></div></div>
-      <div class="unit-hero-metrics"><span><strong>${visits.length}</strong> visitações previstas</span><span><strong>${pupils}</strong> alunos</span><span><strong>${escapeHtml(formatCurrency(menuProjection))}</strong> cardápio estimado</span></div>
+      ${unitHeroMetrics}
     </section>
     <div class="unit-module-grid">
-      <section class="unit-module-panel">
-        <div class="unit-module-heading"><div><span class="unit-module-icon">▤</span><div><h2>Equipamentos</h2><p>${equipment.length} registro(s) nesta unidade</p></div></div><button class="button button-primary button-small" data-action="add-unit-equipment">＋ Incluir</button></div>
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>Equipamento</th><th>Quantidade</th><th>Ações</th></tr></thead><tbody>${itemRows || `<tr><td colspan="3" class="table-empty">Nenhum equipamento cadastrado para ${escapeHtml(unit.name)}. Use “Incluir” para começar.</td></tr>`}</tbody></table></div>
-      </section>
-      <section class="unit-module-panel">
-        <div class="unit-module-heading"><div><span class="unit-module-icon meal-icon">◉</span><div><h2>Cardápio e custos</h2><p>Alimentos e utensílios · ${escapeHtml(formatCurrency(menuProjection))} projetados</p></div></div><button class="button button-primary button-small" data-action="add-unit-menu">＋ Incluir item</button></div>
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>Item / quantidade por aluno</th><th>Preço unitário</th><th>Total previsto</th><th>Ações</th></tr></thead><tbody>${menuRows || `<tr><td colspan="4" class="table-empty">Nenhum item de cardápio cadastrado para esta unidade.</td></tr>`}</tbody></table></div>
-        <p class="unit-module-note">A projeção usa somente visitas futuras e os preços e quantidades que você cadastrar. Itens do complexo geral são considerados nesta unidade.</p>
-      </section>
-      <section class="unit-module-panel unit-staff-panel">
-        <div class="unit-module-heading"><div><span class="unit-module-icon staff-icon">◎</span><div><h2>Colaboradores</h2><p>${staff.length} nome(s) cadastrado(s) manualmente</p></div></div><button class="button button-primary button-small" data-action="add-unit-staff">＋ Incluir nome</button></div>
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>Atividade</th><th>Horas programadas</th><th>Ações</th></tr></thead><tbody>${staffRows || `<tr><td colspan="4" class="table-empty">Nenhum colaborador cadastrado. A lista permanece em branco até você incluir os nomes.</td></tr>`}</tbody></table></div>
-      </section>
+      ${unitActivityPanels}
+      ${costPanel}
+      ${unitStaffPanel}
     </div>
-    <div class="unit-shared-links"><button class="button button-outline" data-nav="agenda">Abrir agenda de visitas</button><button class="button button-outline" data-nav="maintenance">Abrir manutenção</button><button class="button button-outline" data-nav="reports">Ver relatórios</button></div>`;
+    <div class="unit-shared-links">${unitSharedLinks}</div>`;
+}
+
+function renderDairy() {
+  const selectedMonth = $("#dairy-month")?.value || monthKey(new Date());
+  const summary = summarizeDairy(selectedMonth, state.dairy);
+  const collaboratorRows = state.dairy.collaborators.map((person) =>
+    `<tr><td><strong>${escapeHtml(person.name)}</strong></td><td>${escapeHtml(person.role || "Função a definir")}</td><td>${escapeHtml(person.notes || "—")}</td><td><div class="table-actions"><button class="table-action" data-action="edit-dairy-collaborator" data-id="${escapeAttribute(person.id)}">Editar</button><button class="table-action delete" data-action="delete-dairy-collaborator" data-id="${escapeAttribute(person.id)}">Excluir</button></div></td></tr>`
+  ).join("");
+  const [year, month] = selectedMonth.split("-").map(Number);
+  const lastDay = new Date(year, month, 0).getDate();
+  const stockAtMonthEnd = milkBalanceThrough(
+    `${selectedMonth}-${String(lastDay).padStart(2, "0")}`,
+    state.dairy.milkTransfers,
+    state.dairy.productionBatches,
+  );
+  const transferRows = summary.transfers
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((transfer) => {
+      const accepted = transfer.qualityStatus === "liberado"
+        ? Math.max(0, Number(transfer.litersReceived || 0) - Number(transfer.litersRejected || 0))
+        : 0;
+      const quality = {
+        liberado: "Liberado",
+        aguardando: "Aguardando análise",
+        rejeitado: "Rejeitado",
+      }[transfer.qualityStatus] || "Aguardando análise";
+      const qualityTests = transfer.qualityTests ?? {};
+      const numericResults = DAIRY_QUALITY_MEASUREMENTS
+        .filter((field) => qualityTests[field.id] !== "" && qualityTests[field.id] !== null && qualityTests[field.id] !== undefined)
+        .map((field) => `<div><dt>${escapeHtml(field.label)}</dt><dd>${Number(qualityTests[field.id]).toLocaleString("pt-BR")} ${escapeHtml(field.unit)}</dd></div>`);
+      const categoricalResults = DAIRY_QUALITY_RESULTS
+        .filter((field) => qualityTests[field.id] && qualityTests[field.id] !== "nao_avaliado")
+        .map((field) => {
+          const label = field.options.find(([value]) => value === qualityTests[field.id])?.[1] || qualityTests[field.id];
+          return `<div><dt>${escapeHtml(field.label)}</dt><dd>${escapeHtml(label)}</dd></div>`;
+        });
+      const responsibleResults = [
+        qualityTests.responsible ? `<div><dt>Responsável</dt><dd>${escapeHtml(qualityTests.responsible)}</dd></div>` : "",
+        qualityTests.verifiedBy ? `<div><dt>Verificado por</dt><dd>${escapeHtml(qualityTests.verifiedBy)}</dd></div>` : "",
+      ].filter(Boolean);
+      const allQualityResults = [...numericResults, ...categoricalResults, ...responsibleResults];
+      const qualityDetails = allQualityResults.length
+        ? `<details class="dairy-quality-details"><summary>Ver ${allQualityResults.length} resultado(s)</summary><dl>${allQualityResults.join("")}</dl></details>`
+        : "Não preenchidas";
+      const diagnosis = diagnoseDairyProcess(qualityTests);
+      const diagnosisDetails = diagnosis.observedCount
+        ? `<details class="dairy-quality-details"><summary>Diagnóstico técnico: ${escapeHtml(diagnosis.summary)}</summary><dl>${diagnosis.checks.map((check) => `<div><dt>${escapeHtml(check.label)}</dt><dd>${escapeHtml(check.observedLabel)} · esperado ${escapeHtml(check.expectedLabel)} · ${escapeHtml({
+          within: "Dentro da referência",
+          outside: "Fora da referência",
+          pending: "Pendente",
+        }[check.status] || "Pendente")}</dd></div>`).join("")}<div><dt>Fonte</dt><dd>${escapeHtml(DAIRY_TECHNICAL_REFERENCE.label)} · ${escapeHtml(DAIRY_TECHNICAL_REFERENCE.sourceType)} · ${escapeHtml(DAIRY_TECHNICAL_REFERENCE.validationStatus)}</dd></div></dl></details>`
+        : `<span class="cell-secondary">Diagnóstico técnico não preenchido</span>`;
+      return `<tr>
+        <td><strong>${escapeHtml(formatDate(transfer.date))}</strong><small>${escapeHtml(transfer.sampleTime || "Hora não informada")}</small></td>
+        <td>${Number(transfer.litersReceived).toLocaleString("pt-BR")} L</td>
+        <td>${Number(transfer.litersRejected || 0).toLocaleString("pt-BR")} L</td>
+        <td>${accepted.toLocaleString("pt-BR")} L</td>
+        <td>${escapeHtml(quality)}</td>
+        <td>${qualityDetails}${diagnosisDetails}</td>
+        <td>${escapeHtml(transfer.notes || "—")}</td>
+        <td><div class="table-actions"><button class="table-action" data-action="edit-dairy-transfer" data-id="${escapeAttribute(transfer.id)}">Editar</button><button class="table-action delete" data-action="delete-dairy-transfer" data-id="${escapeAttribute(transfer.id)}">Excluir</button></div></td>
+      </tr>`;
+    }).join("");
+  const batchRows = summary.batches
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((batch) => {
+      const product = DAIRY_PRODUCTS.find((entry) => entry.id === batch.productLine);
+      const unitMilkCost = calculateMilkCostPerLiter(
+        dairyMonth(batch.date),
+        state.dairy.milkTransfers,
+        state.dairy.costEntries,
+      );
+      const costs = calculateBatchCosts(batch, unitMilkCost);
+      return `<tr>
+        <td><strong>${escapeHtml(formatDate(batch.date))}</strong><small>${escapeHtml(batch.batchCode || "Lote sem código")}</small></td>
+        <td><strong>${escapeHtml(product?.name || "Linha não identificada")}</strong><small>${escapeHtml(batch.productName)}</small></td>
+        <td>${Number(batch.milkEquivalentLiters).toLocaleString("pt-BR")} L</td>
+        <td>${Number(batch.outputQuantity).toLocaleString("pt-BR")} ${escapeHtml(batch.outputUnit)}</td>
+        <td>${costs.milkTransferCost === null ? "Pendente" : escapeHtml(formatCurrency(costs.milkTransferCost))}</td>
+        <td>${escapeHtml(formatCurrency(costs.processingCost))}</td>
+        <td><strong>${costs.totalCost === null ? "Custo do leite pendente" : escapeHtml(formatCurrency(costs.totalCost))}</strong><small>${costs.unitCost === null ? "—" : `${escapeHtml(formatCurrency(costs.unitCost))} / ${escapeHtml(batch.outputUnit)}`}</small></td>
+        <td><div class="table-actions"><button class="table-action" data-action="edit-dairy-batch" data-id="${escapeAttribute(batch.id)}">Editar</button><button class="table-action delete" data-action="delete-dairy-batch" data-id="${escapeAttribute(batch.id)}">Excluir</button></div></td>
+      </tr>`;
+    }).join("");
+  const costRows = summary.costEntries
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .map((entry) => {
+      const center = DAIRY_COST_CENTERS.find((item) => item.id === entry.centerId);
+      return `<tr>
+        <td>${escapeHtml(formatDate(entry.date))}</td>
+        <td><strong>${escapeHtml(center?.code || "")}</strong><small>${escapeHtml(center?.name || "Centro não identificado")}</small></td>
+        <td><strong>${escapeHtml(entry.description)}</strong><small>${escapeHtml(entry.category || "Despesa")}</small></td>
+        <td><strong>${escapeHtml(formatCurrency(entry.amount))}</strong></td>
+        <td><div class="table-actions"><button class="table-action" data-action="edit-dairy-cost" data-id="${escapeAttribute(entry.id)}">Editar</button><button class="table-action delete" data-action="delete-dairy-cost" data-id="${escapeAttribute(entry.id)}">Excluir</button></div></td>
+      </tr>`;
+    }).join("");
+  const centerRows = summary.centerCosts.map((center) => {
+    const centerBatches = summary.batches.filter((batch) => batch.productLine === center.id);
+    const hasPendingMilkCost = centerBatches.some((batch) => calculateMilkCostPerLiter(
+      dairyMonth(batch.date),
+      state.dairy.milkTransfers,
+      state.dairy.costEntries,
+    ) === null);
+    const batchMilkCost = centerBatches.reduce((sum, batch) => {
+      const costPerLiter = calculateMilkCostPerLiter(
+        dairyMonth(batch.date),
+        state.dairy.milkTransfers,
+        state.dairy.costEntries,
+      );
+      return sum + (calculateBatchCosts(batch, costPerLiter).milkTransferCost || 0);
+    }, 0);
+    return `<tr>
+      <td><strong>${escapeHtml(center.code)}</strong><small>${escapeHtml(center.group)}</small></td>
+      <td>${escapeHtml(center.name)}</td>
+      <td>${escapeHtml(formatCurrency(center.expenses))}</td>
+      <td>${!centerBatches.length ? "—" : hasPendingMilkCost ? "Pendente" : escapeHtml(formatCurrency(batchMilkCost))}</td>
+      <td>${escapeHtml(formatCurrency(center.batchCosts))}</td>
+    </tr>`;
+  }).join("");
+  $("#page-dairy").innerHTML = `
+    ${heading("CASE AGRO · CENTRO DE CUSTO", "Laticínio", "Registre a transferência do leite próprio, os custos por centro e os lotes de fabricação.", `<button class="button button-outline" data-action="back-agro">← Voltar ao CASE AGRO</button>`)}
+    <div class="dairy-toolbar"><label for="dairy-month">Período</label><input class="field-input" type="month" id="dairy-month" value="${escapeAttribute(selectedMonth)}"></div>
+    <div class="dairy-metrics">
+      <article><span>LEITE RECEBIDO</span><strong>${summary.litersReceived.toLocaleString("pt-BR")} L</strong></article>
+      <article><span>LEITE LIBERADO</span><strong>${summary.litersAccepted.toLocaleString("pt-BR")} L</strong></article>
+      <article><span>UTILIZADO EM LOTES</span><strong>${summary.litersConsumed.toLocaleString("pt-BR")} L</strong></article>
+      <article><span>SALDO ATÉ O FIM DO MÊS</span><strong>${stockAtMonthEnd.toLocaleString("pt-BR")} L</strong></article>
+      <article><span>CUSTO DO LEITE · ${escapeHtml(selectedMonth)}</span><strong>${summary.milkCostPerLiter === null ? "Aguardando custos" : `${escapeHtml(formatCurrency(summary.milkCostPerLiter))} / L`}</strong></article>
+    </div>
+    <section class="dairy-notice"><strong>Critério de apuração</strong><span>O custo mensal do leite é calculado pelos gastos do centro 1.01 divididos pelos litros liberados no mesmo mês. O valor transferido para os lotes é interno; não deve ser somado novamente como despesa do CASE AGRO. Custos comuns dos centros 2.01 e 3.01 ficam sem rateio automático.</span></section>
+    <section class="unit-module-panel dairy-panel">
+      <div class="unit-module-heading"><div><span class="unit-module-icon staff-icon">◎</span><div><h2>Colaboradores do Laticínio</h2><p>${state.dairy.collaborators.length} pessoa(s) cadastrada(s) para análises e conferência</p></div></div><button class="button button-primary button-small" data-action="new-dairy-collaborator">＋ Incluir colaborador</button></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Nome</th><th>Função</th><th>Observações</th><th>Ações</th></tr></thead><tbody>${collaboratorRows || `<tr><td colspan="4" class="table-empty">Nenhum colaborador específico do Laticínio cadastrado.</td></tr>`}</tbody></table></div>
+    </section>
+    <section class="unit-module-panel dairy-panel">
+      <div class="unit-module-heading"><div><span class="unit-module-icon">◉</span><div><h2>Centros de custo</h2><p>Custos externos, transferência interna do leite e custos diretos dos lotes apresentados separadamente</p></div></div></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Código</th><th>Centro de custo</th><th>Despesas registradas</th><th>Leite transferido aos lotes</th><th>Custos diretos dos lotes</th></tr></thead><tbody>${centerRows}</tbody></table></div>
+    </section>
+    <section class="unit-module-panel dairy-panel">
+      <div class="unit-module-heading"><div><span class="unit-module-icon">≈</span><div><h2>Recepção e qualidade do leite</h2><p>${summary.transfers.length} registro(s) no período · somente leite liberado pode ser consumido em lotes</p></div></div><button class="button button-primary button-small" data-action="new-dairy-transfer">＋ Registrar recebimento</button></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Data / hora</th><th>Recebido</th><th>Rejeitado</th><th>Liberado</th><th>Situação</th><th>Análises da ficha</th><th>Observações</th><th>Ações</th></tr></thead><tbody>${transferRows || `<tr><td class="table-empty" colspan="8">Nenhum recebimento registrado neste período.</td></tr>`}</tbody></table></div>
+    </section>
+    <section class="unit-module-panel dairy-panel">
+      <div class="unit-module-heading"><div><span class="unit-module-icon">▤</span><div><h2>Lotes de fabricação</h2><p>${summary.batches.length} lote(s) no período · a manteiga usa litros equivalentes de leite para custeio</p></div></div><button class="button button-primary button-small" data-action="new-dairy-batch">＋ Registrar lote</button></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Data / código</th><th>Linha / produto</th><th>Leite equivalente</th><th>Produção</th><th>Transferência do leite</th><th>Processamento</th><th>Custo do lote / unitário</th><th>Ações</th></tr></thead><tbody>${batchRows || `<tr><td class="table-empty" colspan="8">Nenhum lote registrado neste período.</td></tr>`}</tbody></table></div>
+    </section>
+    <section class="unit-module-panel dairy-panel">
+      <div class="unit-module-heading"><div><span class="unit-module-icon staff-icon">↗</span><div><h2>Despesas dos centros</h2><p>${summary.costEntries.length} lançamento(s) no período · custos diretos das linhas são informados nos lotes</p></div></div><button class="button button-primary button-small" data-action="new-dairy-cost">＋ Lançar despesa</button></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Centro</th><th>Descrição / categoria</th><th>Valor</th><th>Ações</th></tr></thead><tbody>${costRows || `<tr><td class="table-empty" colspan="5">Nenhuma despesa registrada neste período.</td></tr>`}</tbody></table></div>
+    </section>
+    <p class="dairy-footnote">O custo calculado por lote inclui o leite transferido e os custos diretos informados para aquele lote. Ainda não inclui rateio de custos gerais do laticínio, expedição ou câmara fria. Para manteiga, informe o volume de leite equivalente ao creme utilizado; o critério de coprodutos deve ser validado antes do fechamento contábil.</p>`;
 }
 
 function renderPrograms() {
@@ -666,8 +1092,11 @@ function renderLibrary() {
   const tab = state.settings.libraryTab in LIBRARY_TABS ? state.settings.libraryTab : "schools";
   const config = LIBRARY_TABS[tab];
   const query = libraryQuery.trim().toLocaleLowerCase("pt-BR");
-  const records = state[tab].filter((record) => `${record.name} ${record.notes || ""} ${record.site || ""} ${record.role || ""} ${record.condition || ""} ${record.address || ""}`.toLocaleLowerCase("pt-BR").includes(query));
+  const records = state[tab].filter((record) => `${record.name} ${record.notes || ""} ${record.site || ""} ${record.role || ""} ${record.condition || ""} ${record.address || ""} ${record.size || ""}`.toLocaleLowerCase("pt-BR").includes(query));
   const rows = records.map((record) => libraryRow(tab, record)).join("");
+  const staffWeekly = tab === "staff" ? renderStaffWeekly() : "";
+  const vehicleOperations = tab === "vehicles" ? renderVehicleOperations() : "";
+  const uniformMovements = tab === "uniforms" ? renderUniformMovements() : "";
   $("#page-library").innerHTML = `
     ${heading("CADASTROS DA OPERAÇÃO", "Bibliotecas de apoio", "Mantenha atualizadas as escolas, os espaços, os equipamentos, os veículos e os colaboradores.", `<button class="button button-outline" data-action="print"><span>▤</span> Imprimir lista</button>`)}
     <div class="alert-banner"><span class="alert-symbol">i</span><div>A biblioteca inicial traz as referências da proposta e exemplos informados pelo administrador. <strong>Confira localizações e quantidades com a equipe antes de usar no planejamento da visita.</strong> Você pode incluir, editar e excluir registros e espaços sem limite.</div></div>
@@ -676,7 +1105,157 @@ function renderLibrary() {
     </div>
     <div class="library-toolbar"><div><strong>${escapeHtml(config.title)}</strong><br><small>${records.length} cadastro${records.length === 1 ? "" : "s"}${query ? " encontrados" : ""}</small></div><div class="toolbar-group"><div class="search-field"><span>⌕</span><input class="field-input" type="search" id="library-search" placeholder="Buscar nesta biblioteca" value="${escapeAttribute(libraryQuery)}"></div><button class="button button-primary button-small" data-action="new-${config.action}">＋ ${escapeHtml(config.add)}</button></div></div>
     <div class="table-wrap"><table class="data-table"><thead><tr>${config.columns.map((column) => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead><tbody>${rows || `<tr><td class="table-empty" colspan="${config.columns.length}">${query ? "Nenhum cadastro corresponde à busca." : `Nenhum registro em “${escapeHtml(config.title)}”. Use o botão acima para adicionar.`}</td></tr>`}</tbody></table></div>
+    ${staffWeekly}
+    ${vehicleOperations}
+    ${uniformMovements}
     <datalist id="school-suggestions">${state.schools.map((school) => `<option value="${escapeAttribute(school.name)}">`).join("")}</datalist>`;
+}
+
+function renderStaffWeekly() {
+  const defaultRange = currentWeekRange();
+  const from = state.settings.staffWeekFrom || defaultRange.from;
+  const to = state.settings.staffWeekTo || defaultRange.to;
+  const entries = state.staffSchedules
+    .filter((entry) => entry.date >= from && entry.date <= to)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.staffName.localeCompare(b.staffName, "pt-BR"));
+  const rows = entries.map((entry) => `
+    <tr>
+      <td>${escapeHtml(entry.date)}</td>
+      <td><span class="cell-primary">${escapeHtml(entry.staffName)}</span></td>
+      <td>${escapeHtml(staffShiftLabel(entry.shift))}</td>
+      <td>${escapeHtml(formatCurrency(entry.value))}</td>
+      <td>${escapeHtml(entry.signature || "—")}</td>
+      <td><div class="table-actions"><button class="table-action" data-action="edit-staff-schedule" data-id="${escapeAttribute(entry.id)}">Editar</button><button class="table-action delete" data-action="delete-staff-schedule" data-id="${escapeAttribute(entry.id)}">Excluir</button></div></td>
+    </tr>`).join("");
+  const total = staffScheduleTotal(state.staffSchedules, from, to);
+  const totalsByPerson = staffScheduleTotalsByPerson(state.staffSchedules, from, to);
+  const paymentRows = totalsByPerson.map((person) => `
+    <tr>
+      <td><span class="cell-primary">${escapeHtml(person.staffName)}</span></td>
+      <td>${person.days} dia(s)</td>
+      <td>${escapeHtml(formatCurrency(person.value))}</td>
+    </tr>`).join("");
+  const closedWeek = (state.closedStaffWeeks || []).find((week) => week.from === from && week.to === to);
+  return `
+    <section class="unit-module-panel staff-weekly-panel">
+      <div class="unit-module-heading">
+        <div><span class="unit-module-icon staff-icon">R$</span><div><h2>Custeio semanal da equipe</h2><p>${entries.length} lançamento(s) no período selecionado</p></div></div>
+        <button class="button button-primary button-small" data-action="new-staff-schedule" ${state.staff.length ? "" : "disabled"}>＋ Lançar dia e colaborador</button>
+      </div>
+      <div class="toolbar-group staff-week-range">
+        <label class="form-group"><span>Segunda-feira</span><input class="field-input" type="date" id="staff-week-from" value="${escapeAttribute(from)}"></label>
+        <label class="form-group"><span>Sexta-feira</span><input class="field-input" type="date" id="staff-week-to" value="${escapeAttribute(to)}" readonly></label>
+        <button class="button button-outline button-small" data-action="apply-staff-week">Aplicar semana</button>
+        <button class="button button-primary button-small" data-action="close-staff-week" ${closedWeek ? "disabled" : ""}>${closedWeek ? "Semana fechada" : "Fechar semana"}</button>
+        ${closedWeek ? `<button class="button button-outline button-small" data-action="print-staff-payment">Imprimir fechamento</button>` : ""}
+        <strong class="staff-week-total">Total da semana: ${escapeHtml(formatCurrency(total))}</strong>
+      </div>
+      <p class="metric-caption">${closedWeek ? "Semana fechada para pagamento." : "Semana de trabalho: segunda a sexta. Cadastre cada colaborador separadamente em cada dia."} O valor é preenchido automaticamente conforme a função e o turno.</p>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Dia</th><th>Colaborador</th><th>Turno</th><th>Valor (R$)</th><th>Assinatura</th><th>Ações</th></tr></thead><tbody>${rows || `<tr><td class="table-empty" colspan="6">${state.staff.length ? "Nenhum lançamento para este período." : "Cadastre colaboradores antes de lançar os dias trabalhados."}</td></tr>`}</tbody></table></div>
+      <div class="staff-payment-summary">
+        <h3>Fechamento para pagamento</h3>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Colaborador</th><th>Comparecimentos</th><th>Total a pagar</th></tr></thead><tbody>${paymentRows || `<tr><td class="table-empty" colspan="3">Nenhum valor lançado nesta semana.</td></tr>`}</tbody></table></div>
+      </div>
+    </section>`;
+}
+
+function renderVehicleOperations() {
+  const parameters = state.settings.vehicleOperatingCosts;
+  const operation = calculateVehicleOperatingCosts(state.visits, state.schools, state.vehicles, parameters);
+  const number = (value) => new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(value);
+  const rows = operation.lines.map((line) => `
+    <tr>
+      <td>${escapeHtml(formatDate(line.date))}</td>
+      <td><span class="cell-primary">${escapeHtml(line.schoolName)}</span><span class="cell-secondary">${escapeHtml(line.groupName)}</span></td>
+      <td><span class="cell-secondary">${escapeHtml(line.source)}</span></td>
+      <td>${escapeHtml(line.vehicleNames)}</td>
+      <td>${line.students}</td>
+      <td>${line.hasDistance ? `${number(line.oneWayDistance)} km` : "A informar"}</td>
+      <td>${line.hasDistance ? `${number(line.kilometers)} km` : "—"}</td>
+      <td>${line.hasDistance ? `${number(line.fuelLiters)} L` : "—"}</td>
+      <td>${line.hasDistance ? escapeHtml(formatCurrency(line.fuelCost)) : "—"}</td>
+      <td>${line.hasDistance ? escapeHtml(formatCurrency(line.maintenanceCost)) : "—"}</td>
+      <td>${line.hasDistance ? escapeHtml(formatCurrency(line.totalCost)) : `<span class="cost-zero">Distância pendente</span>`}</td>
+      <td>${line.hasDistance ? escapeHtml(formatCurrency(line.costPerStudent)) : "—"}</td>
+    </tr>`).join("");
+  const schoolRows = operation.bySchool.map((school) => `
+    <tr>
+      <td>${escapeHtml(school.schoolName)}</td>
+      <td>${school.trips}</td>
+      <td>${school.students}</td>
+      <td>${number(school.kilometers)} km</td>
+      <td>${escapeHtml(formatCurrency(school.totalCost))}</td>
+      <td>${escapeHtml(formatCurrency(school.costPerStudent))}</td>
+    </tr>`).join("");
+  const formatField = (id, label, value, step = "0.01") => `
+    <label class="form-group">
+      <span>${label}</span>
+      <input class="field-input" type="number" id="${id}" min="0" step="${step}" value="${escapeAttribute(value)}">
+    </label>`;
+  return `
+    <section class="unit-module-panel vehicle-operations-panel">
+      <div class="unit-module-heading">
+        <div><span class="unit-module-icon staff-icon">R$</span><div><h2>Custo operacional dos veículos</h2><p>Estimativa das visitas concluídas com veículo designado</p></div></div>
+      </div>
+      <div class="vehicle-cost-fields">
+        ${formatField("vehicle-cost-diesel", "Diesel S10 (R$/L)", parameters.dieselPricePerLiter)}
+        ${formatField("vehicle-cost-efficiency", "Consumo médio (km/L)", parameters.kilometersPerLiter, "0.1")}
+        ${formatField("vehicle-cost-tires", "Pneus e recapagem (R$/km)", parameters.tireCostPerKm)}
+        ${formatField("vehicle-cost-oil", "Óleo e filtros (R$/km)", parameters.oilAndFiltersCostPerKm)}
+        ${formatField("vehicle-cost-mechanics", "Manutenção mecânica (R$/km)", parameters.mechanicalMaintenanceCostPerKm)}
+      </div>
+      <div class="vehicle-cost-actions">
+        <span class="metric-caption">Custo calculado: ${escapeHtml(formatCurrency(operation.costPerKm))} por km</span>
+        <button class="button button-outline button-small" data-action="save-vehicle-operating-costs">Salvar parâmetros</button>
+      </div>
+      <p class="unit-module-note">O detalhamento inclui 18 turnos importados da planilha de novembro/2026 e visitas concluídas cadastradas no sistema. Cada turno da planilha considera ida e volta; o veículo específico não foi identificado no arquivo. Se cadastrar novamente um turno da planilha como visita concluída, ele será contado duas vezes. O custo do motorista não está incluído.</p>
+      ${operation.missingDistance ? `<p class="form-note-box vehicle-cost-warning">${operation.missingDistance} visita(s) concluída(s) não entraram nos totais porque falta cadastrar a distância da escola.</p>` : ""}
+      <div class="vehicle-cost-summary">
+        <span class="report-stat"><strong>${operation.trips}</strong>Viagens</span>
+        <span class="report-stat"><strong>${number(operation.totalKm)} km</strong>Distância total</span>
+        <span class="report-stat"><strong>${number(operation.fuelLiters)} L</strong>Diesel estimado</span>
+        <span class="report-stat"><strong>${escapeHtml(formatCurrency(operation.fuelCost))}</strong>Combustível</span>
+        <span class="report-stat"><strong>${escapeHtml(formatCurrency(operation.maintenanceCost))}</strong>Pneus e manutenção</span>
+        <span class="report-stat"><strong>${escapeHtml(formatCurrency(operation.costPerStudent))}</strong>Média por aluno</span>
+        <span class="report-stat report-stat-total"><strong>${escapeHtml(formatCurrency(operation.totalCost))}</strong>Custo total</span>
+      </div>
+      <div class="section-card vehicle-cost-section"><h3>Detalhamento por viagem</h3></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Escola / turma</th><th>Origem</th><th>Veículo(s)</th><th>Alunos</th><th>Distância ida</th><th>Km rodados</th><th>Diesel</th><th>Combustível</th><th>Pneus / mecânica</th><th>Total da viagem</th><th>Custo / aluno</th></tr></thead><tbody>${rows || `<tr><td class="table-empty" colspan="12">Nenhum turno informado.</td></tr>`}</tbody></table></div>
+      <div class="section-card vehicle-cost-section"><h3>Resumo por escola</h3></div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Escola</th><th>Viagens</th><th>Alunos</th><th>Km rodados</th><th>Custo total</th><th>Custo / aluno</th></tr></thead><tbody>${schoolRows || `<tr><td class="table-empty" colspan="6">Não há viagens com distância cadastrada para resumir.</td></tr>`}</tbody></table></div>
+    </section>`;
+}
+
+function staffShiftLabel(shift) {
+  if (shift === "integral") return "07:00 às 17:00 · Integral";
+  if (shift === "meio-turno-manha") return "07:00 às 12:00 · 1/2 turno da manhã";
+  if (shift === "meio-turno") return "13:00 às 17:00 · 1/2 turno da tarde";
+  return "A definir";
+}
+
+function renderUniformMovements() {
+  const entries = [...(state.uniformTransactions || [])].sort((a, b) => b.date.localeCompare(a.date));
+  const rows = entries.map((entry) => {
+    const uniform = state.uniforms.find((item) => item.id === entry.uniformId);
+    const label = uniform ? `${uniform.name} · ${uniform.size}` : "Uniforme removido";
+    return `<tr>
+      <td>${escapeHtml(formatDate(entry.date))}</td>
+      <td><span class="cell-primary">${escapeHtml(label)}</span></td>
+      <td>${entry.kind === "entrada" ? "Entrada" : "Saída"}</td>
+      <td>${Number(entry.quantity || 0)} unidade(s)</td>
+      <td>${escapeHtml(entry.person || "—")}</td>
+      <td>${escapeHtml(entry.notes || "—")}</td>
+      <td><div class="table-actions"><button class="table-action delete" data-action="delete-uniform-movement" data-id="${escapeAttribute(entry.id)}">Excluir</button></div></td>
+    </tr>`;
+  }).join("");
+  return `
+    <section class="unit-module-panel">
+      <div class="unit-module-heading">
+        <div><span class="unit-module-icon staff-icon">U</span><div><h2>Controle e lançamentos de uniformes</h2><p>Entradas somam ao estoque e saídas registram entregas aos colaboradores.</p></div></div>
+        <button class="button button-primary button-small" data-action="new-uniform-movement" ${state.uniforms.length ? "" : "disabled"}>＋ Novo lançamento</button>
+      </div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Peça / tamanho</th><th>Tipo</th><th>Quantidade</th><th>Colaborador / pessoa</th><th>Observações</th><th>Ações</th></tr></thead><tbody>${rows || `<tr><td class="table-empty" colspan="7">${state.uniforms.length ? "Nenhum lançamento registrado." : "Cadastre primeiro uma peça e tamanho na biblioteca."}</td></tr>`}</tbody></table></div>
+    </section>`;
 }
 
 function libraryRow(tab, record) {
@@ -694,45 +1273,112 @@ function libraryRow(tab, record) {
   if (tab === "vehicles") {
     return `<tr><td><span class="cell-primary">${escapeHtml(record.name)}</span><span class="cell-secondary">${escapeHtml(record.notes || "Veículo cadastrado")}</span></td><td>${sitePill(record.site || "Case Viver")}</td><td>${Number(record.capacity || 0)} assentos</td><td>${Number(record.quantity || 1)} veículo(s)</td><td>${actions("vehicle")}</td></tr>`;
   }
-  const hours = state.visits.reduce((sum, visit) => sum + (visit.staffAssignments ?? []).filter((entry) => entry.staffId === record.id).reduce((total, entry) => total + Number(entry.hours || 0), 0), 0);
-  const assignedCount = state.visits.filter((visit) => visit.staffAssignments?.some((entry) => entry.staffId === record.id)).length;
-  return `<tr><td><span class="cell-primary">${escapeHtml(record.name)}</span><span class="cell-secondary">${assignedCount} visitação(ões) atribuída(s)</span></td><td>${escapeHtml(record.role || "Atuação a definir")}</td><td>${escapeHtml(record.phone || "—")}</td><td><span class="cell-primary">${hours} h</span><span class="cell-secondary">soma da agenda cadastrada</span></td><td>${actions("staff")}</td></tr>`;
+  if (tab === "uniforms") {
+    return `<tr><td><span class="cell-primary">${escapeHtml(record.name)}</span></td><td>${sitePill(record.site || COMPLEX_SCOPE)}</td><td><strong>${escapeHtml(record.size)}</strong></td><td>${Number(record.quantity || 0)} unidade(s)</td><td>${record.unitCost === "" || record.unitCost === null || record.unitCost === undefined ? "—" : escapeHtml(formatCurrency(record.unitCost))}</td><td>${escapeHtml(record.notes || "—")}</td><td>${actions("uniform")}</td></tr>`;
+  }
+  return `<tr><td><span class="cell-primary">${escapeHtml(record.name)}</span></td><td>${escapeHtml(record.role || "Atuação a definir")}</td><td>${escapeHtml(record.phone || "—")}</td><td>${actions("staff")}</td></tr>`;
 }
 
 function renderFinance() {
   const estimate = estimateVisitCosts(state.visits, state.financeItems);
   const average = estimate.children ? estimate.total / estimate.children : 0;
-  const maxCost = Math.max(...estimate.lines.map((line) => line.subtotal), 0);
-  const items = estimate.lines.map((item) => `
+  const maxCost = Math.max(...state.financeItems.map((item) => Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0)), 0);
+  const fiscalNotes = state.fiscalNotes ?? [];
+  const visibleFinanceItems = state.financeItems.filter((item) => {
+    if (financeCategoryFilter === "cleaning") return item.category === "Limpeza e higiene";
+    if (financeCategoryFilter === "production") return item.category !== "Limpeza e higiene";
+    return true;
+  });
+  const visibleFinanceTotal = visibleFinanceItems.reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0);
+  const items = visibleFinanceItems.map((item) => {
+    const quantity = Number(item.quantity ?? item.perStudent ?? 0);
+    const subtotal = quantity * Number(item.unitCost || 0);
+    return `
     <tr>
-      <td><span class="cell-primary">${escapeHtml(item.name)}</span><span class="cell-secondary">${escapeHtml(item.site || COMPLEX_SCOPE)} · ${escapeHtml(item.category || "Insumo")} · ${escapeHtml(item.unit || "unidade")} por aluno</span></td>
-      <td>${Number(item.perStudent)}</td>
-      <td>${item.quantity}</td>
+      <td>${escapeHtml(item.date ? formatDate(item.date) : "")}</td>
+      <td>${escapeHtml(item.category || "Alimentação")}</td>
+      <td><span class="cell-primary">${escapeHtml(item.description || item.name)}</span><span class="cell-secondary">${escapeHtml([item.designation, item.site || COMPLEX_SCOPE].filter(Boolean).join(" · "))}</span></td>
+      <td>${quantity} ${escapeHtml(item.unit || "unidade")}</td>
       <td>${Number(item.unitCost) > 0 ? formatCurrency(item.unitCost) : `<span class="cost-zero">Defina o preço</span>`}</td>
-      <td><div class="table-actions"><span class="cell-primary">${formatCurrency(item.subtotal)}</span><button class="table-action" data-action="edit-finance-item" data-id="${escapeAttribute(item.id)}">Editar</button><button class="table-action delete" data-action="delete-library" data-tab="financeItems" data-id="${escapeAttribute(item.id)}">Excluir</button></div><div class="cost-progress" title="${maxCost ? Math.round((item.subtotal / maxCost) * 100) : 0}% do maior item"><span style="width:${maxCost ? Math.round((item.subtotal / maxCost) * 100) : 0}%"></span></div></td>
-    </tr>`).join("");
-  const futureNote = estimate.visits
-    ? `Baseada em ${estimate.visits} visitação(ões) futura(s) e ${estimate.children} aluno(s) previsto(s).`
-    : "Cadastre visitações futuras para estimar as necessidades.";
+      <td><div class="table-actions"><span class="cell-primary">${formatCurrency(subtotal)}</span><button class="table-action" data-action="edit-finance-item" data-id="${escapeAttribute(item.id)}">Editar</button><button class="table-action delete" data-action="delete-library" data-tab="financeItems" data-id="${escapeAttribute(item.id)}">Excluir</button></div><div class="cost-progress" title="${maxCost ? Math.round((subtotal / maxCost) * 100) : 0}% do maior lançamento"><span style="width:${maxCost ? Math.round((subtotal / maxCost) * 100) : 0}%"></span></div></td>
+    </tr>`;
+  }).join("");
+  const totalReleased = state.financeItems.reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0);
+  const cleaningHygieneTotal = state.financeItems
+    .filter((item) => item.category === "Limpeza e higiene")
+    .reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0);
+  const productionTotal = totalReleased - cleaningHygieneTotal;
+  const fiscalNoteRows = fiscalNotes.map((note) => {
+    const linkedItem = state.financeItems.find((item) => item.id === note.financeItemId);
+    const linkedDescription = linkedItem?.description || linkedItem?.name || note.financeDescription || (note.financeItemId ? "Lançamento removido" : "Sem vínculo");
+    return `<tr>
+      <td>${escapeHtml(note.date ? formatDate(note.date) : "")}</td>
+      <td><span class="cell-primary">${escapeHtml(note.supplier)}</span></td>
+      <td>${escapeHtml(note.invoiceNumber)}</td>
+      <td>${escapeHtml(linkedDescription)}</td>
+      <td><strong>${escapeHtml(formatCurrency(note.amount))}</strong></td>
+      <td><div class="table-actions"><button class="table-action" data-action="open-fiscal-note" data-id="${escapeAttribute(note.id)}">Abrir PDF</button><button class="table-action delete" data-action="delete-fiscal-note" data-id="${escapeAttribute(note.id)}">Excluir</button></div></td>
+    </tr>`;
+  }).join("");
+  const fiscalNotesTotal = fiscalNotes.reduce((sum, note) => sum + Number(note.amount || 0), 0);
+  const utilityEstimates = state.utilityEstimates ?? [];
+  const utilityEstimateCards = utilityEstimates.map((entry) => {
+    const summary = summarizeUtilityCosts(entry);
+    const numberFormat = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const rows = summary.rows.map((row) => `
+      <tr>
+        <td>${escapeHtml(row.label)}</td>
+        <td>${numberFormat.format(row.consumption)} ${escapeHtml(row.unit || "")}</td>
+        <td>${escapeHtml(formatCurrency(row.cost))}</td>
+      </tr>`).join("");
+    return `<article class="section-card">
+      <div class="library-toolbar">
+        <div><h3>${escapeHtml(entry.site)} · ${escapeHtml(entry.period)}</h3><small>${Number(entry.students).toLocaleString("pt-BR")} aluno(s)${entry.turns ? ` · ${Number(entry.turns)} turnos` : ""}</small></div>
+        <div class="table-actions"><button class="table-action" data-action="edit-utility-estimate" data-id="${escapeAttribute(entry.id)}">Editar</button><button class="table-action delete" data-action="delete-utility-estimate" data-id="${escapeAttribute(entry.id)}">Excluir</button></div>
+      </div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Utilidade / insumo</th><th>Consumo máximo estimado</th><th>Valor máximo estimado (R$)</th></tr></thead><tbody>
+        ${rows}
+        <tr><th colspan="2">TOTAL GERAL (ENERGIA + ÁGUA + ESGOTO)</th><th>${escapeHtml(formatCurrency(summary.total))}</th></tr>
+        <tr><th colspan="2">CUSTO MÉDIO POR ALUNO (${Number(entry.students).toLocaleString("pt-BR")} alunos)</th><th>${escapeHtml(formatCurrency(summary.perStudent))}</th></tr>
+      </tbody></table></div>
+      ${entry.method ? `<p class="metric-caption">${escapeHtml(entry.method)}</p>` : ""}
+    </article>`;
+  }).join("");
   $("#page-finance").innerHTML = `
-    ${heading("CARDÁPIO E CUSTOS", "Planejamento do cardápio", "Cadastre manualmente o que será servido, a quantidade por aluno e o preço para estimar o custo das visitas.", pageActions({ add: "new-finance-item", report: true }))}
-    <div class="alert-banner"><span class="alert-symbol">◉</span><div><strong>Planejamento estimado, não contábil.</strong> Informe os preços reais, a quantidade por aluno e confira os resultados com a equipe antes de fazer compras.</div></div>
+    ${heading("COMPRAS/PRODUÇÃO", "Compras/Produção", "Registre ingredientes, utensílios e itens de limpeza e higiene em categorias separadas.", pageActions({ add: "new-finance-item", report: true }))}
+    <div class="alert-banner"><span class="alert-symbol">◉</span><div><strong>Registro de custo efetivo.</strong> Esta área registra os consumos realizados e não faz planejamento financeiro estimado.</div></div>
     <div class="finance-grid">
       <div>
-        <div class="estimate-box"><div class="estimate-field"><label>VISITAÇÕES CONSIDERADAS</label><span class="cell-primary">${estimate.visits}</span></div><div class="estimate-field"><label>ALUNOS PREVISTOS</label><span class="cell-primary">${estimate.children}</span></div><span class="metric-caption">${escapeHtml(futureNote)}</span></div>
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>Alimento / utensílio</th><th>Por aluno</th><th>Qtd. projetada</th><th>Preço unitário</th><th>Subtotal estimado</th></tr></thead><tbody>${items || `<tr><td class="table-empty" colspan="5">Nenhum item cadastrado para estimativa.</td></tr>`}</tbody></table></div>
+        <div class="estimate-box"><div class="estimate-field"><label>LANÇAMENTOS</label><span class="cell-primary">${state.financeItems.length}</span></div><div class="estimate-field"><label>TOTAL GERAL</label><span class="cell-primary">${escapeHtml(formatCurrency(totalReleased))}</span></div><div class="estimate-field"><label>ATIVIDADES NO CASE VIVER</label><span class="cell-primary">${state.financeItems.filter((item) => item.site === "Case Viver").length}</span></div></div>
+        <div class="library-toolbar"><span class="metric-caption">${visibleFinanceItems.length} item(ns) exibido(s) · subtotal ${escapeHtml(formatCurrency(visibleFinanceTotal))}</span>${selectField("Exibir categoria", "finance-category-filter", [["all", "Todas"], ["production", "Produção"], ["cleaning", "Limpeza e higiene"]], financeCategoryFilter)}</div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Categoria</th><th>Descrição</th><th>Quantidade</th><th>Valor unitário</th><th>Valor total</th></tr></thead><tbody>${items || `<tr><td class="table-empty" colspan="6">${financeCategoryFilter === "cleaning" ? "Nenhum item de limpeza e higiene cadastrado." : "Nenhum lançamento de consumo cadastrado."}</td></tr>`}</tbody></table></div>
       </div>
       <aside class="finance-summary">
-        <div class="eyebrow" style="color:#c4e495">PROJEÇÃO DO CARDÁPIO</div>
-        <h2>Custo estimado</h2>
-        <p>Valores e quantidades projetados para todas as visitas futuras cadastradas.</p>
-        <div class="finance-total">${formatCurrency(estimate.total)}</div>
-        <div class="finance-stat"><span>Estimativa por aluno</span><strong>${formatCurrency(average)}</strong></div>
-        <div class="finance-stat"><span>Itens com preço informado</span><strong>${estimate.filledLines} / ${estimate.lines.length}</strong></div>
-        <div class="finance-stat"><span>Alunos futuros</span><strong>${estimate.children}</strong></div>
-        <button class="button finance-compute" data-action="new-finance-item">＋ Incluir alimento ou utensílio</button>
+        <div class="eyebrow" style="color:#c4e495">COMPRAS/PRODUÇÃO</div>
+        <h2>Total geral</h2>
+        <p>Soma dos custos efetivos lançados.</p>
+        <div class="finance-total">${formatCurrency(totalReleased)}</div>
+        <div class="finance-stat"><span>Produção</span><strong>${formatCurrency(productionTotal)}</strong></div>
+        <div class="finance-stat"><span>Limpeza e higiene</span><strong>${formatCurrency(cleaningHygieneTotal)}</strong></div>
+        <div class="finance-stat"><span>Case Viver</span><strong>${formatCurrency(state.financeItems.filter((item) => item.site === "Case Viver").reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0))}</strong></div>
+        <div class="finance-stat"><span>Lançamentos com valor</span><strong>${state.financeItems.filter((item) => Number(item.unitCost) > 0).length} / ${state.financeItems.length}</strong></div>
+        <button class="button finance-compute" data-action="new-finance-item">＋ Novo lançamento</button>
       </aside>
-    </div>`;
+    </div>
+    <section class="section-card" aria-labelledby="utility-estimates-title">
+      <div class="library-toolbar">
+        <div><h2 id="utility-estimates-title">Consolidação de custos operacionais (energia + água)</h2><small>Valores máximos estimados vinculados à unidade e ao período do evento; não são valores medidos em fatura.</small></div>
+        <button class="button button-primary button-small" data-action="new-utility-estimate">＋ Nova estimativa</button>
+      </div>
+      ${utilityEstimateCards || `<p class="table-empty">Nenhuma estimativa de consumo cadastrada.</p>`}
+    </section>
+    <section class="section-card" aria-labelledby="fiscal-notes-title">
+      <div class="library-toolbar">
+        <div><h2 id="fiscal-notes-title">Notas Fiscais</h2><small>${fiscalNotes.length} documento(s) · Total registrado: ${escapeHtml(formatCurrency(fiscalNotesTotal))}</small></div>
+        <button class="button button-primary button-small" data-action="new-fiscal-note">＋ Nova nota fiscal</button>
+      </div>
+      <div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Fornecedor</th><th>Número</th><th>Lançamento vinculado</th><th>Valor</th><th>Ações</th></tr></thead><tbody>${fiscalNoteRows || `<tr><td class="table-empty" colspan="6">Nenhuma nota fiscal cadastrada.</td></tr>`}</tbody></table></div>
+    </section>`;
 }
 
 function setReportData() {
@@ -768,22 +1414,97 @@ function setReportData() {
     rows = state.vehicles.map((item) => [item.name, item.site, item.capacity, item.quantity, Number(item.capacity || 0) * Number(item.quantity || 0), item.notes || ""]);
     stats = [["Veículos cadastrados", state.vehicles.reduce((sum, item) => sum + Number(item.quantity || 0), 0)], ["Assentos cadastrados", state.vehicles.reduce((sum, item) => sum + Number(item.capacity || 0) * Number(item.quantity || 0), 0)]];
   } else if (reportArea === "staff") {
-    columns = ["Colaborador", "Atuação", "Contato", "Horas programadas no período", "Visitações atribuídas"];
-    rows = state.staff.map((person) => {
-      const assigned = state.visits.filter((visit) => withinRange(visit.date) && visit.staffAssignments?.some((entry) => entry.staffId === person.id));
-      const hours = assigned.reduce((sum, visit) => sum + (visit.staffAssignments ?? []).filter((entry) => entry.staffId === person.id).reduce((total, entry) => total + Number(entry.hours || 0), 0), 0);
-      return [person.name, person.role || "A definir", person.phone || "", hours, assigned.length];
-    });
-    stats = [["Colaboradores", state.staff.length], ["Horas programadas", rows.reduce((sum, row) => sum + row[3], 0)], ["Visitações no período", state.visits.filter((visit) => withinRange(visit.date)).length]];
+    const entries = state.staffSchedules.filter((entry) => withinRange(entry.date));
+    columns = ["Dia", "Colaborador", "Atuação", "Turno", "Valor (R$)", "Assinatura"];
+    rows = entries.map((entry) => [
+      entry.date,
+      entry.staffName,
+      entry.role || "A definir",
+      staffShiftLabel(entry.shift),
+      Number(entry.value || 0).toFixed(2),
+      entry.signature || "",
+    ]);
+    stats = [["Lançamentos diários", entries.length], ["Custo total da equipe", formatCurrency(entries.reduce((sum, entry) => sum + Number(entry.value || 0), 0))], ["Colaboradores cadastrados", state.staff.length]];
   } else if (reportArea === "schools") {
     columns = ["Escola", "Endereço", "Contato", "Distância até Case Viver (km)", "Observações"];
     rows = state.schools.map((school) => [school.name, school.address || "", school.phone || "", school.distanceViver || "", school.notes || ""]);
     stats = [["Escolas", state.schools.length], ["Rotas com distância informada", state.schools.filter((school) => Number(school.distanceViver) > 0).length]];
   } else if (reportArea === "finance") {
-    const estimate = estimateVisitCosts(state.visits, state.financeItems, reportFrom);
-    columns = ["Insumo", "Categoria", "Quantidade por aluno", "Total projetado", "Preço unitário (R$)", "Subtotal estimado (R$)"];
-    rows = estimate.lines.map((item) => [item.name, item.category, item.perStudent, `${item.quantity} ${item.unit || "unidades"}`, Number(item.unitCost).toFixed(2), Number(item.subtotal).toFixed(2)]);
-    stats = [["Visitações futuras", estimate.visits], ["Alunos previstos", estimate.children], ["Total estimado", formatCurrency(estimate.total)]];
+    columns = ["Categoria", "Descrição", "Unidade / eixo", "Quantidade", "Unidade", "Preço unitário (R$)", "Valor total (R$)"];
+    rows = state.financeItems.map((item) => {
+      const quantity = Number(item.quantity ?? item.perStudent ?? 0);
+      return [item.category || "Alimentação", item.description || item.name, item.site || COMPLEX_SCOPE, quantity, item.unit || "unidade", Number(item.unitCost).toFixed(2), (quantity * Number(item.unitCost || 0)).toFixed(2)];
+    });
+    stats = [["Lançamentos efetivos", state.financeItems.length], ["Case Viver", formatCurrency(state.financeItems.filter((item) => item.site === "Case Viver").reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0))], ["Total geral", formatCurrency(state.financeItems.reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0))]];
+  } else if (reportArea === "expenses") {
+    const vehicleCosts = calculateVehicleOperatingCosts(
+      state.visits,
+      state.schools,
+      state.vehicles,
+      state.settings.vehicleOperatingCosts,
+    );
+    const closedWeeks = refreshClosedStaffWeeks(state.closedStaffWeeks || [], state.staffSchedules || []);
+    const expenses = summarizeExpenses(state.financeItems, closedWeeks, vehicleCosts.totalCost, state.utilityEstimates || []);
+    const cleaningHygieneTotal = expenses.financeItems
+      .filter((item) => item.category === "Limpeza e higiene")
+      .reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0);
+    columns = ["Data / período", "Categoria", "Descrição", "Unidade / colaborador", "Quantidade / comparecimentos", "Valor (R$)"];
+    rows = expenses.closedWeeks.map((week) => {
+      const period = `${formatDate(week.from)} a ${formatDate(week.to)}`;
+      const payments = week.payments || [];
+      const weekTotal = Number(week.total ?? payments.reduce((sum, payment) => sum + Number(payment.value || 0), 0));
+      const attendanceDays = payments.reduce((sum, payment) => sum + Number(payment.days || 0), 0);
+      return [period, "Fechamento semanal de pagamentos", "Total do fechamento", "Equipe", `${payments.length} colaborador(es) · ${attendanceDays} dia(s)`, formatCurrency(weekTotal)];
+    });
+    rows.push(...expenses.financeItems.map((item) => [
+      item.date ? formatDate(item.date) : "",
+      item.category === "Limpeza e higiene" ? "Limpeza e higiene" : "Compras/Produção",
+      item.description || item.name,
+      item.site || COMPLEX_SCOPE,
+      `${Number(item.quantity ?? item.perStudent ?? 0)} ${item.unit || "unidade"}`,
+      formatCurrency(Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0)),
+    ]));
+    rows.push(...expenses.utilityEstimates.flatMap((estimate) => {
+      const [energy, water, sewage] = estimate.summary.rows;
+      const utilityRows = [
+        energy,
+        {
+          ...water,
+          label: "Água e esgoto",
+          cost: water.cost + sewage.cost,
+          costMin: water.cost + sewage.cost,
+          costMax: water.cost + sewage.cost,
+        },
+      ];
+      return utilityRows.map((item) => [
+        estimate.period,
+        "Consumo operacional estimado (energia e água)",
+        item.label,
+        estimate.site,
+        `${Number(item.consumption ?? item.consumptionMax ?? 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} ${item.unit || ""}`,
+        formatCurrency(item.cost ?? item.costMax ?? 0),
+      ]);
+    }));
+    rows.push(...vehicleCosts.lines.map((line) => [
+      line.date ? formatDate(line.date) : "",
+      "Custo operacional dos veículos (estimado)",
+      `${line.schoolName} · ${line.groupName}`,
+      line.source,
+      `${Number(line.kilometers).toFixed(2)} km · ${line.vehicleNames}`,
+      formatCurrency(line.totalCost),
+    ]));
+    const formatCostRange = (min, max) => Math.round(min * 100) === Math.round(max * 100)
+      ? formatCurrency(min)
+      : `${formatCurrency(min)} – ${formatCurrency(max)}`;
+    stats = [
+      ["Fechamentos semanais", formatCurrency(expenses.paymentTotal)],
+      ["Compras/Produção", formatCurrency(expenses.financeTotal - cleaningHygieneTotal)],
+      ["Limpeza e higiene", formatCurrency(cleaningHygieneTotal)],
+      ["Custo operacional dos veículos (estimado)", formatCurrency(expenses.vehicleOperatingTotal)],
+      ["Energia elétrica (estimado)", formatCurrency(expenses.utilityCosts.energyMax)],
+      ["Água e esgoto (estimado)", formatCurrency(expenses.waterAndSewageMax)],
+      ["Custo total acumulado", formatCurrency(expenses.totalMax)],
+    ];
   } else {
     reportArea = "overview";
     const visits = state.visits.filter((visit) => withinRange(visit.date));
@@ -800,7 +1521,7 @@ function setReportData() {
       ["Veículos cadastrados", state.vehicles.length],
       ["Colaboradores cadastrados", state.staff.length],
       ["Espaços cadastrados", state.spaces.length],
-      ["Custo estimado de visitas futuras", formatCurrency(estimateVisitCosts(state.visits, state.financeItems, reportFrom).total)],
+      ["Custo efetivo lançado", formatCurrency(state.financeItems.reduce((sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0), 0))],
     ];
     stats = [["Visitações", visits.length], ["Alunos", visits.reduce((sum, visit) => sum + Number(visit.students || 0), 0)], ["Manutenções abertas", tasks.filter((task) => task.status !== "concluída").length]];
   }
@@ -817,25 +1538,29 @@ function renderReports() {
     staff: "Horas de trabalho programadas",
     schools: "Escolas e dados de deslocamento",
     finance: "Previsão de alimentos e utensílios",
+    expenses: "Pagamentos + Compras/Produção + custo estimado dos veículos",
     overview: "Resumo administrativo da operação",
   }[reportArea];
   const table = reportData.rows.map((row) => `<tr>${row.map((cell) => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("");
+  const periodLabel = reportArea === "expenses" ? "Acumulado geral" : `${formatDate(reportFrom)} a ${formatDate(reportTo)}`;
   $("#page-reports").innerHTML = `
     ${heading("ACOMPANHAMENTO ADMINISTRATIVO", "Relatórios", "Selecione uma área para preparar, imprimir ou exportar somente os dados necessários.", pageActions({ report: true }))}
-    <div class="report-header-print"><strong>Case Viver · ${escapeHtml(headingText)}</strong><p>Período: ${escapeHtml(reportFrom)} a ${escapeHtml(reportTo)} · Emitido em ${escapeHtml(formatDate(todayKey()))}</p></div>
+    <div class="report-header-print"><strong>Case Viver · ${escapeHtml(headingText)}</strong><p>Período: ${escapeHtml(periodLabel)} · Emitido em ${escapeHtml(formatDate(todayKey()))}</p></div>
     <div class="report-controls">
       <div class="form-group"><label for="report-area">ÁREA DO RELATÓRIO</label><select class="field-select" id="report-area">${[
         ["visits", "Visitações"], ["maintenance", "Manutenção"], ["equipment", "Equipamentos"],
         ["vehicles", "Veículos"], ["staff", "Colaboradores"], ["schools", "Escolas e trajetos"],
-        ["finance", "Planejamento financeiro"], ["overview", "Resumo geral"],
+        ["finance", "Compras/Produção"], ["expenses", "Despesas e custo total"], ["overview", "Resumo geral"],
       ].map(([value, name]) => `<option value="${value}" ${reportArea === value ? "selected" : ""}>${name}</option>`).join("")}</select></div>
-      <div class="form-group"><label for="report-from">DE</label><input class="field-input" id="report-from" type="date" value="${escapeAttribute(reportFrom)}"></div>
-      <div class="form-group"><label for="report-to">ATÉ</label><input class="field-input" id="report-to" type="date" value="${escapeAttribute(reportTo)}"></div>
+      ${reportArea === "expenses"
+        ? `<div class="form-group"><span class="field-label">PERÍODO</span><strong>Acumulado geral</strong></div>`
+        : `<div class="form-group"><label for="report-from">DE</label><input class="field-input" id="report-from" type="date" value="${escapeAttribute(reportFrom)}"></div>
+      <div class="form-group"><label for="report-to">ATÉ</label><input class="field-input" id="report-to" type="date" value="${escapeAttribute(reportTo)}"></div>`}
       <button class="button button-primary" data-action="refresh-report">Gerar relatório</button>
     </div>
-    <div class="report-summary">${reportData.stats.map(([name, value]) => `<span class="report-stat"><strong>${escapeHtml(value)}</strong>${escapeHtml(name)}</span>`).join("")}</div>
-    <div class="section-card"><h2>${escapeHtml(headingText)}</h2><p>${reportData.rows.length} linha(s) no relatório · período ${escapeHtml(formatDate(reportFrom))} a ${escapeHtml(formatDate(reportTo))}.</p></div>
-    <div class="table-wrap"><table class="data-table"><thead><tr>${reportData.columns.map((column) => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead><tbody>${table || `<tr><td class="table-empty" colspan="${reportData.columns.length}">Não há registros para a área e o período selecionados.</td></tr>`}</tbody></table></div>
+    <div class="report-summary">${reportData.stats.map(([name, value]) => `<span class="report-stat${name === "Custo total acumulado" ? " report-stat-total" : ""}"><strong>${escapeHtml(value)}</strong>${escapeHtml(name)}</span>`).join("")}</div>
+    <div class="section-card"><h2>${escapeHtml(headingText)}</h2><p>${reportData.rows.length} linha(s) no relatório · período ${escapeHtml(periodLabel)}.${reportArea === "expenses" ? " Inclui fechamentos, Compras/Produção, limpeza e higiene, estimativas de energia e água e custo operacional de veículos. Confira possível duplicidade se turnos da planilha forem cadastrados novamente como visitas ou se custos de combustível/manutenção já estiverem lançados em Compras/Produção." : ""}</p></div>
+    <div class="table-wrap"><table class="data-table"><thead><tr>${reportData.columns.map((column) => `<th>${escapeHtml(column)}</th>`).join("")}</tr></thead><tbody>${table || `<tr><td class="table-empty" colspan="${reportData.columns.length}">Não há registros para este relatório.</td></tr>`}</tbody></table></div>
     <div class="toolbar" style="margin-top:12px"><span class="metric-caption">Confirme os números e a disponibilidade dos recursos com a equipe antes de tomar decisões.</span><button class="button button-outline button-small" data-action="export-report">↓ Exportar CSV</button></div>`;
 }
 
@@ -881,7 +1606,7 @@ function statusOptions(current) {
   return ["planejada", "confirmada", "concluída", "cancelada"].map((status) => `<option value="${status}" ${status === current ? "selected" : ""}>${statusLabel(status)}</option>`).join("");
 }
 
-function openModal({ title, description = "", body, submitLabel = "Salvar", onSubmit, onDelete = null, wide = false }) {
+function openModal({ title, description = "", body, submitLabel = "Salvar", onSubmit, onDelete = null, wide = false, novalidate = false }) {
   const modal = $("#app-modal");
   const content = $("#modal-content");
   content.innerHTML = `
@@ -889,7 +1614,7 @@ function openModal({ title, description = "", body, submitLabel = "Salvar", onSu
       <div class="modal-title"><h2 id="modal-title">${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p></div>
       <button type="button" class="modal-close" data-action="close-modal" aria-label="Fechar janela">×</button>
     </div>
-    <form class="modal-form" id="modal-form" autocomplete="off" ${wide ? 'data-wide="true"' : ""}>
+    <form class="modal-form" id="modal-form" autocomplete="off" ${wide ? 'data-wide="true"' : ""} ${novalidate ? "novalidate" : ""}>
       ${body}
       <div class="modal-actions">
         ${onDelete ? `<button class="button button-danger button-small" type="button" data-action="${escapeAttribute(onDelete.action)}" data-id="${escapeAttribute(onDelete.id)}">${escapeHtml(onDelete.label)}</button>` : "<span></span>"}
@@ -899,18 +1624,31 @@ function openModal({ title, description = "", body, submitLabel = "Salvar", onSu
   content.dataset.submit = onSubmit;
   if (typeof modal.showModal === "function") modal.showModal();
   else modal.setAttribute("open", "");
+  const quantity = $("#field-quantity");
+  const unitCost = $("#field-unitCost");
+  const total = $("#field-total");
+  if (quantity && unitCost && total) {
+    const updateTotal = () => {
+      const quantityValue = Number(quantity.value || 0);
+      const unitCostValue = Number(unitCost.value || 0);
+      total.value = (quantityValue * unitCostValue).toFixed(2);
+    };
+    quantity.addEventListener("input", updateTotal);
+    unitCost.addEventListener("input", updateTotal);
+    updateTotal();
+  }
 }
 
 function formField(label, name, value = "", options = {}) {
-  const { type = "text", placeholder = "", required = false, min = null, max = null, step = null, wide = false, help = "", list = "", autocomplete = "" } = options;
-  const attrs = `${required ? "required" : ""} ${min !== null ? `min="${min}"` : ""} ${max !== null ? `max="${max}"` : ""} ${step ? `step="${step}"` : ""} ${list ? `list="${list}"` : ""}`;
+  const { type = "text", placeholder = "", required = false, min = null, max = null, step = null, wide = false, help = "", list = "", autocomplete = "", readonly = false } = options;
+  const attrs = `${required ? "required" : ""} ${min !== null ? `min="${min}"` : ""} ${max !== null ? `max="${max}"` : ""} ${step ? `step="${step}"` : ""} ${list ? `list="${list}"` : ""} ${readonly ? "readonly" : ""}`;
   let field = `<input class="field-input" id="field-${escapeAttribute(name)}" name="${escapeAttribute(name)}" type="${type}" value="${escapeAttribute(value)}" placeholder="${escapeAttribute(placeholder)}" ${autocomplete ? `autocomplete="${escapeAttribute(autocomplete)}"` : ""} ${attrs}>`;
   if (type === "textarea") field = `<textarea class="field-textarea" id="field-${escapeAttribute(name)}" name="${escapeAttribute(name)}" placeholder="${escapeAttribute(placeholder)}" ${required ? "required" : ""}>${escapeHtml(value)}</textarea>`;
   return `<div class="form-group${wide ? " span-2" : ""}"><label for="field-${escapeAttribute(name)}">${escapeHtml(label)}</label>${field}${help ? `<small class="metric-caption">${escapeHtml(help)}</small>` : ""}</div>`;
 }
 
-function selectField(label, name, options, current, { wide = false } = {}) {
-  return `<div class="form-group${wide ? " span-2" : ""}"><label for="field-${escapeAttribute(name)}">${escapeHtml(label)}</label><select class="field-select" id="field-${escapeAttribute(name)}" name="${escapeAttribute(name)}">${options.map(([value, text]) => `<option value="${escapeAttribute(value)}" ${String(value) === String(current) ? "selected" : ""}>${escapeHtml(text)}</option>`).join("")}</select></div>`;
+function selectField(label, name, options, current, { wide = false, required = false } = {}) {
+  return `<div class="form-group${wide ? " span-2" : ""}"><label for="field-${escapeAttribute(name)}">${escapeHtml(label)}</label><select class="field-select" id="field-${escapeAttribute(name)}" name="${escapeAttribute(name)}" ${required ? "required" : ""}>${options.map(([value, text]) => `<option value="${escapeAttribute(value)}" ${String(value) === String(current) ? "selected" : ""}>${escapeHtml(text)}</option>`).join("")}</select></div>`;
 }
 
 function checkGroup(label, name, options, selected, { wide = true, sublabel = "" } = {}) {
@@ -918,6 +1656,23 @@ function checkGroup(label, name, options, selected, { wide = true, sublabel = ""
     ? `<div class="checklist">${options.map((entry) => `<label class="check-option"><input type="checkbox" name="${escapeAttribute(name)}" value="${escapeAttribute(entry.id)}" ${selected.some((item) => item.id === entry.id) ? "checked" : ""}><span>${escapeHtml(entry.name)}</span>${sublabel ? `<small>${escapeHtml(sublabel(entry))}</small>` : ""}</label>`).join("")}</div>`
     : `<p class="form-note">Cadastre ${name === "staff" ? "colaboradores" : "veículos"} na biblioteca antes de atribuir ${name === "staff" ? "a equipe" : "o transporte"}.</p>`;
   return `<div class="form-group${wide ? " span-2" : ""}"><span class="field-label">${escapeHtml(label)}</span>${controls}</div>`;
+}
+
+function vehicleAssignmentGroup(label, vehicles, current) {
+  const selected = new Set(current.vehicleIds ?? []);
+  const controls = vehicles.length
+    ? `<div class="checklist">${vehicles.map((vehicle) => {
+      const available = Number(vehicle.quantity || 1);
+      const previousCount = current.vehicleCounts?.[vehicle.id];
+      const count = previousCount ?? (selected.has(vehicle.id) && !current.vehicleCounts ? available : 1);
+      return `<div class="check-option"><label style="display:flex;flex:1;align-items:center;gap:7px"><input type="checkbox" name="vehicleIds" value="${escapeAttribute(vehicle.id)}" ${selected.has(vehicle.id) ? "checked" : ""}><span>${escapeHtml(vehicle.name)}</span></label><small>${Number(vehicle.capacity)} assentos/unidade · ${available} na frota</small><input class="number-input" type="number" name="vehicleCount-${escapeAttribute(vehicle.id)}" min="1" max="${available}" step="1" value="${escapeAttribute(count)}" aria-label="Quantidade de ${escapeAttribute(vehicle.name)} nesta visita"></div>`;
+    }).join("")}</div>`
+    : `<p class="form-note">Cadastre veículos na biblioteca antes de atribuir o transporte.</p>`;
+  return `<div class="form-group span-2"><span class="field-label">${escapeHtml(label)}</span>${controls}</div>`;
+}
+
+function getVisitVehicleCount(visit, vehicle) {
+  return Number(visit.vehicleCounts?.[vehicle.id] ?? vehicle.quantity ?? 1);
 }
 
 function showVisitModal(visit = null, programId = null) {
@@ -933,11 +1688,12 @@ function showVisitModal(visit = null, programId = null) {
     site: defaultProgram.site,
     date: "",
     startTime: "08:00",
-    students: 40,
+    students: "",
     status: "planejada",
     notes: "",
     staffAssignments: [],
     vehicleIds: [],
+    vehicleCounts: {},
   };
   const selectedProgram = state.programs.find((program) => program.id === current.programId) ?? defaultProgram;
   const assignments = current.staffAssignments ?? [];
@@ -952,7 +1708,7 @@ function showVisitModal(visit = null, programId = null) {
       ${formField("Nome da escola / origem", "schoolName", current.schoolName || state.schools.find((school) => school.id === current.schoolId)?.name || "", { placeholder: "Cadastre ou informe a escola", required: true, list: "school-suggestions" })}
       ${formField("Data da visita", "date", current.date, { type: "date", required: true })}
       ${formField("Horário de início", "startTime", current.startTime, { type: "time", required: true })}
-      ${formField("Alunos (máximo 40)", "students", current.students, { type: "number", min: 1, max: 40, step: 1, required: true })}
+      ${formField("Alunos", "students", current.students, { type: "number", min: 1, step: 1, required: true, placeholder: "Digite a quantidade" })}
       ${selectField("Situação", "status", [["planejada", "Planejada"], ["confirmada", "Confirmada"], ["concluída", "Concluída"], ["cancelada", "Cancelada"]], current.status)}
       ${selectField("Formato da visita", "mode", [["program", "Seguir o roteiro no local proposto"], ["interleaved", "Visita integrada: dois grupos, dois Cases"]], current.mode ?? "program", { wide: true })}
       <div class="form-group span-2"><span class="form-note-box">◷ Duração total de <strong>4 horas</strong>. A idade, o objetivo e as atividades vêm da proposta pedagógica. Os horários por etapa são sugestões editáveis; preencha data e escola somente quando estiverem confirmadas.</span></div>
@@ -967,7 +1723,7 @@ function showVisitModal(visit = null, programId = null) {
             }).join("")}</div><small class="metric-caption">Marque cada colaborador e informe suas horas individuais para esta visita.</small>`
             : `<p class="form-note">Cadastre colaboradores na biblioteca antes de atribuir a equipe.</p>`}
         </div>
-      ${checkGroup("Veículos designados", "vehicleIds", state.vehicles.map((vehicle) => ({ ...vehicle, id: vehicle.id, name: `${vehicle.name} · ${Number(vehicle.capacity)} assentos × ${Number(vehicle.quantity || 1)}` })), (current.vehicleIds ?? []).map((id) => ({ id })))}
+      ${vehicleAssignmentGroup("Veículos designados", state.vehicles, current)}
       <div class="form-group span-2"><span class="form-note-box">↗ A capacidade dos veículos será comparada ao número de alunos. A equipe deve confirmar assentos, motorista, acompanhantes e rota antes da visita.</span></div>
       ${state.schools.length ? `<datalist id="school-suggestions">${state.schools.map((school) => `<option value="${escapeAttribute(school.name)}"></option>`).join("")}</datalist>` : ""}
     </div>`;
@@ -979,6 +1735,7 @@ function showVisitModal(visit = null, programId = null) {
     onSubmit: "save-visit",
     onDelete: visit ? { action: "delete-visit", id: visit.id, label: "Excluir visitação" } : null,
     wide: true,
+    novalidate: true,
   });
   $("#modal-form").dataset.recordId = visit?.id ?? "";
   const programSelect = $('[name="programId"]', $("#modal-content"));
@@ -1072,8 +1829,14 @@ function readFormValues(form) {
 
 function saveVisit(data) {
   const students = Number(data.students);
-  if (!Number.isInteger(students) || students < 1 || students > 40) throw new RangeError("Cada visitação deve ter entre 1 e 40 alunos.");
+  if (!Number.isSafeInteger(students) || students < 1) throw new RangeError("Informe uma quantidade válida de alunos (número inteiro maior que zero).");
   if (!parseDate(data.date)) throw new Error("Selecione uma data válida para a visitação.");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(data.startTime || ""))) {
+    throw new Error("Informe um horário de início válido.");
+  }
+  if (!String(data.schoolName || "").trim()) {
+    throw new Error("Informe o nome da escola ou origem.");
+  }
   const program = state.programs.find((item) => item.id === data.programId);
   if (!program) throw new Error("Selecione um roteiro da proposta pedagógica.");
   validateSchedule(data.mode === "interleaved" ? state.settings.interleavedSchedule : program.schedule);
@@ -1091,8 +1854,19 @@ function saveVisit(data) {
       return [staffId, hours];
     }),
   );
+  const vehicleCounts = Object.fromEntries(selectedVehicles.map((vehicleId) => {
+    const vehicle = state.vehicles.find((item) => item.id === vehicleId);
+    if (!vehicle) throw new Error("Um veículo selecionado não está mais cadastrado.");
+    const available = Number(vehicle.quantity || 1);
+    const input = form.querySelector(`[name="vehicleCount-${CSS.escape(vehicleId)}"]`);
+    const count = Number(input?.value);
+    if (!Number.isInteger(count) || count < 1 || count > available) {
+      throw new RangeError(`Informe de 1 a ${available} unidade(s) de ${vehicle.name} para esta visita.`);
+    }
+    return [vehicleId, count];
+  }));
   const vehicleSeats = state.vehicles.filter((vehicle) => selectedVehicles.includes(vehicle.id))
-    .reduce((sum, vehicle) => sum + Number(vehicle.capacity || 0) * Number(vehicle.quantity || 1), 0);
+    .reduce((sum, vehicle) => sum + Number(vehicle.capacity || 0) * vehicleCounts[vehicle.id], 0);
   if (vehicleSeats && vehicleSeats < students && !window.confirm(`A capacidade selecionada é de ${vehicleSeats} assentos para ${students} alunos. Deseja salvar mesmo assim e revisar o transporte depois?`)) {
     throw new Error("Revise os veículos antes de salvar a visitação.");
   }
@@ -1114,6 +1888,7 @@ function saveVisit(data) {
     notes: String(data.notes || "").trim(),
     staffAssignments: assignedStaff.map((staffId) => ({ staffId, hours: assignmentHours.get(staffId) })),
     vehicleIds: selectedVehicles,
+    vehicleCounts,
   };
   if (existing) Object.assign(existing, record);
   else state.visits.push(record);
@@ -1212,6 +1987,58 @@ function showEquipmentModal(equipment = null, defaultSite = COMPLEX_SCOPE) {
   });
 }
 
+function uniformSizes(name) {
+  if (name === "Camiseta") return ["P", "M", "G", "GG", "EXG"];
+  if (name === "Calça") return ["P", "M", "G", "GG", "EXG"];
+  if (name === "Colete") return ["P", "M", "G", "GG"];
+  if (name === "Jaleco Branco") return ["P", "M", "G"];
+  if (name === "Touca Branca") return ["Único"];
+  return ["P", "M", "G", "GG", "EXG", "PM", "Único"];
+}
+
+function showUniformModal(uniform = null) {
+  const current = uniform ?? { name: "Calça", site: COMPLEX_SCOPE, size: "P", quantity: "", unitCost: "", notes: "" };
+  openModal({
+    title: uniform ? "Editar uniforme" : "Cadastrar uniforme",
+    description: "Cadastre cada peça separadamente por unidade e tamanho.",
+    body: `<div class="form-grid">
+      ${selectField("Peça", "name", [["Calça", "Calça"], ["Camiseta", "Camiseta"], ["Colete", "Colete"], ["Jaleco Branco", "Jaleco Branco"], ["Touca Branca", "Touca Branca"]], current.name)}
+      ${selectField("Unidade", "site", UNIT_OPTIONS, current.site || COMPLEX_SCOPE)}
+      ${selectField("Tamanho", "size", uniformSizes(current.name).map((size) => [size, size]), current.size)}
+      ${formField("Quantidade em estoque", "quantity", current.quantity, { type: "number", min: 0, max: 99999, step: 1, required: true })}
+      ${formField("Custo unitário (R$)", "unitCost", current.unitCost ?? "", { type: "number", min: 0, step: "0.01" })}
+      ${formField("Observações", "notes", current.notes, { type: "textarea", wide: true })}
+    </div>`,
+    submitLabel: uniform ? "Salvar alterações" : "Adicionar uniforme",
+    onSubmit: "save-uniform",
+    onDelete: uniform ? { action: "delete-library", id: uniform.id, label: "Excluir uniforme" } : null,
+  });
+  const nameField = $("#field-name");
+  const sizeField = $("#field-size");
+  nameField?.addEventListener("change", () => {
+    const sizes = uniformSizes(nameField.value);
+    sizeField.innerHTML = sizes.map((size) => `<option value="${escapeAttribute(size)}">${escapeHtml(size)}</option>`).join("");
+  });
+}
+
+function showUniformMovementModal() {
+  if (!state.uniforms.length) throw new Error("Cadastre pelo menos uma peça de uniforme.");
+  openModal({
+    title: "Novo lançamento de uniforme",
+    description: "Registre entrada de mercadorias ou entrega aos colaboradores.",
+    body: `<div class="form-grid">
+      ${formField("Data", "date", todayKey(), { type: "date", required: true })}
+      ${selectField("Tipo", "kind", [["entrada", "Entrada / compra"], ["saída", "Saída / entrega"]], "entrada")}
+      ${selectField("Peça e tamanho", "uniformId", [["", "Selecione"], ...state.uniforms.map((item) => [item.id, `${item.name} · ${item.size} · ${item.site || COMPLEX_SCOPE}`])], "", { required: true })}
+      ${formField("Quantidade", "quantity", "", { type: "number", min: 1, max: 99999, step: 1, required: true })}
+      ${formField("Colaborador / pessoa", "person", "", { placeholder: "Obrigatório em saídas", wide: true })}
+      ${formField("Observações", "notes", "", { type: "textarea", wide: true })}
+    </div>`,
+    submitLabel: "Salvar lançamento",
+    onSubmit: "save-uniform-movement",
+  });
+}
+
 function showVehicleModal(vehicle = null) {
   const current = vehicle ?? { name: "", site: COMPLEX_SCOPE, capacity: "", quantity: "", notes: "" };
   openModal({
@@ -1234,7 +2061,7 @@ function showStaffModal(person = null, defaultSite = COMPLEX_SCOPE) {
   const current = person ?? { name: "", role: "", phone: "", notes: "", site: defaultSite };
   openModal({
     title: person ? "Editar colaborador" : "Cadastrar colaborador",
-    description: "Organize atividades e horas de trabalho programadas.",
+    description: "Cadastre as pessoas que poderão receber lançamentos por dia e turno.",
     body: `<div class="form-grid">
       ${formField("Nome do colaborador", "name", current.name, { required: true, placeholder: "Nome para identificar a equipe", wide: true, autocomplete: "off" })}
       ${selectField("Unidade / eixo de atuação", "site", UNIT_OPTIONS, current.site || COMPLEX_SCOPE)}
@@ -1248,23 +2075,271 @@ function showStaffModal(person = null, defaultSite = COMPLEX_SCOPE) {
   });
 }
 
-function showFinanceItemModal(item = null, defaultSite = COMPLEX_SCOPE) {
-  const current = item ?? { name: "", category: "Alimentação", perStudent: "", unit: "", unitCost: "", site: defaultSite };
+function showStaffScheduleModal(entry = null) {
+  if (!state.staff.length) throw new Error("Cadastre pelo menos um colaborador antes de lançar uma diária.");
+  const current = entry ?? {
+    date: state.settings.staffWeekFrom || todayKey(),
+    staffId: "",
+    shift: "integral",
+    signature: "",
+  };
+  const people = [["", "Selecione o colaborador"], ...state.staff.map((person) => [person.id, person.name])];
+  const selectedPerson = state.staff.find((person) => person.id === current.staffId);
+  const initialValue = entry && entry.value !== undefined
+    ? Number(entry.value)
+    : staffShiftValue(selectedPerson?.role, current.shift);
   openModal({
-    title: item ? "Editar insumo" : "Adicionar alimento ou utensílio",
-    description: "Defina preço e quantidade por aluno para projetar as compras.",
+    title: entry ? "Editar lançamento diário" : "Lançar colaborador no dia",
+    description: "Cada linha registra uma pessoa em uma data. O valor é calculado automaticamente.",
     body: `<div class="form-grid">
-      ${formField("Alimento ou utensílio", "name", current.name, { required: true, placeholder: "Ex.: suco, fruta, copo descartável" })}
-      ${selectField("Unidade / eixo", "site", UNIT_OPTIONS, current.site || COMPLEX_SCOPE)}
-      ${selectField("Categoria", "category", [["Alimentação", "Alimentação"], ["Utensílios", "Utensílios"], ["Transporte", "Transporte"], ["Outro", "Outro"]], current.category || "Alimentação")}
-      ${formField("Quantidade por aluno", "perStudent", current.perStudent, { type: "number", min: 0, max: 100, step: "0.1", required: true })}
-      ${formField("Unidade de contagem", "unit", current.unit || "unidade", { required: true, placeholder: "Ex.: porção, garrafa, copo" })}
-      ${formField("Preço unitário (R$)", "unitCost", current.unitCost, { type: "number", min: 0, step: "0.01", required: true })}
-      <div class="form-group span-2"><span class="form-note-box">O valor total será calculado pelas próximas visitações, excluindo os grupos cancelados. Informe a embalagem e o custo efetivo antes de usar a estimativa.</span></div>
+      ${formField("Dia", "date", current.date, { type: "date", required: true })}
+      ${selectField("Colaborador", "staffId", people, current.staffId || "", { required: true })}
+      ${selectField("Turno", "shift", [["integral", "Integral · 07:00 às 17:00"], ["meio-turno", "1/2 turno da tarde · 13:00 às 17:00"], ["meio-turno-manha", "1/2 turno da manhã · 07:00 às 12:00"]], current.shift, { required: true })}
+      ${formField("Valor (R$)", "value", initialValue === null ? "" : initialValue.toFixed(2), { type: "number", min: 0, step: "0.01", help: "Use zero para colaboradores sem remuneração neste lançamento." })}
+      <div class="form-group"><button class="button button-outline button-small" type="button" id="zero-staff-value">Zerar valor do lançamento</button></div>
+      ${formField("Assinatura", "signature", current.signature || "", { placeholder: "Nome ou rubrica", wide: true })}
+      <div class="form-group span-2"><span class="form-note-box">Equipe: R$ 150,00 integral ou R$ 75,00 por 1/2 turno. Motorista: R$ 220,00 integral ou R$ 110,00 por 1/2 turno.</span></div>
     </div>`,
-    submitLabel: item ? "Salvar alterações" : "Adicionar insumo",
+    submitLabel: entry ? "Salvar lançamento" : "Adicionar ao dia",
+    onSubmit: "save-staff-schedule",
+  });
+  const personSelect = $("#field-staffId");
+  const shift = $("#field-shift");
+  const value = $("#field-value");
+  const zeroValue = $("#zero-staff-value");
+  const updateValue = () => {
+    const person = state.staff.find((item) => item.id === personSelect.value);
+    const amount = staffShiftValue(person?.role, shift.value);
+    value.value = amount === null ? "" : amount.toFixed(2);
+  };
+  personSelect.addEventListener("change", updateValue);
+  shift.addEventListener("change", updateValue);
+  zeroValue?.addEventListener("click", () => {
+    value.value = "0.00";
+    value.focus();
+  });
+}
+
+function showFinanceItemModal(item = null, defaultSite = COMPLEX_SCOPE) {
+  const current = item ?? { name: "", description: "", designation: "", category: "Produção", quantity: "", unit: "unidade", unitCost: "", site: defaultSite, date: todayKey() };
+  const categoryOptions = [["Produção", "Produção"], ["Limpeza e higiene", "Limpeza e higiene"], ["Alimentação", "Alimentação (registro existente)"]];
+  if (current.category && !categoryOptions.some(([value]) => value === current.category)) {
+    categoryOptions.push([current.category, `${current.category} (registro existente)`]);
+  }
+  const quantity = Number(item?.quantity ?? item?.perStudent ?? "");
+  const total = quantity * Number(current.unitCost || 0);
+  openModal({
+    title: item ? "Editar lançamento" : "Novo lançamento de consumo",
+    description: "Informe a data, o consumo e o valor da despesa.",
+    body: `<div class="form-grid">
+      ${formField("Descrição", "description", current.description || current.name, { required: true, placeholder: "Ex.: arroz para o lanche", wide: true })}
+      ${formField("Denominação / tamanho", "designation", current.designation || "", { placeholder: "Ex.: peça pequena (P) ou peça grande (G)", wide: true })}
+      ${selectField("Categoria", "category", categoryOptions, current.category || "Alimentação", { wide: true })}
+      <div class="form-group span-2"><span class="form-note-box">Descreva o item ou a despesa com clareza (por exemplo: alimento, utensílio, material ou serviço).</span></div>
+      ${formField("Data do lançamento", "date", current.date || "", { type: "date", required: true })}
+      ${selectField("Unidade / eixo", "site", UNIT_OPTIONS, current.site || COMPLEX_SCOPE)}
+      ${formField("Quantidade", "quantity", quantity || "", { type: "number", min: 0, step: "0.01", required: true })}
+      ${selectField("Unidade", "unit", [["unidade", "Unidade"], ["kg", "Kg"], ["litro", "Litro"], ["galão", "Galão"], ["pacote", "Pacote"], ["garrafa", "Garrafa"]], current.unit || "unidade")}
+      ${formField("Preço unitário (R$)", "unitCost", current.unitCost, { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Valor total (R$)", "total", total ? total.toFixed(2) : "0.00", { type: "number", min: 0, step: "0.01", wide: true, readonly: true })}
+      <div class="form-group span-2"><span class="form-note-box">O valor total é calculado automaticamente pela quantidade multiplicada pelo valor unitário.</span></div>
+    </div>`,
+    submitLabel: item ? "Salvar alterações" : "Adicionar lançamento",
     onSubmit: "save-finance-item",
     onDelete: item ? { action: "delete-library", id: item.id, label: "Excluir insumo" } : null,
+  });
+}
+
+function showDairyTransferModal(transfer = null) {
+  const current = transfer ?? {
+    date: todayKey(),
+    sampleTime: "",
+    litersReceived: "",
+    litersRejected: 0,
+    qualityStatus: "aguardando",
+    notes: "",
+  };
+  const quality = current.qualityTests ?? {};
+  const processProductOptions = DAIRY_PROCESS_PRODUCTS.map((product) => [product.id, product.label]);
+  const collaboratorOptions = [
+    ["", "Selecione o colaborador"],
+    ...state.dairy.collaborators.map((person) => [person.name, person.name]),
+  ];
+  const responsibleOptions = quality.responsible && !state.dairy.collaborators.some((person) => person.name === quality.responsible)
+    ? [...collaboratorOptions, [quality.responsible, `${quality.responsible} (registro anterior)`]]
+    : collaboratorOptions;
+  const verifiedByOptions = quality.verifiedBy && !state.dairy.collaborators.some((person) => person.name === quality.verifiedBy)
+    ? [...collaboratorOptions, [quality.verifiedBy, `${quality.verifiedBy} (registro anterior)`]]
+    : collaboratorOptions;
+  openModal({
+    title: transfer ? "Editar recebimento de leite" : "Registrar recebimento de leite",
+    description: "Registre a transferência própria da ordenha Jersey para o laticínio.",
+    body: `<div class="form-grid">
+      ${formField("Data da coleta", "date", current.date, { type: "date", required: true })}
+      ${formField("Hora da coleta", "sampleTime", current.sampleTime || "", { type: "time" })}
+      ${formField("Litros recebidos", "litersReceived", current.litersReceived, { type: "number", min: 0.01, step: "0.01", required: true })}
+      ${formField("Litros rejeitados", "litersRejected", current.litersRejected ?? 0, { type: "number", min: 0, step: "0.01", required: true })}
+      ${selectField("Resultado da qualidade", "qualityStatus", [["aguardando", "Aguardando análise"], ["liberado", "Liberado"], ["rejeitado", "Rejeitado"]], current.qualityStatus || "aguardando", { required: true })}
+      <div class="form-divider span-2">Análises do leite cru</div>
+      ${DAIRY_QUALITY_MEASUREMENTS.map((field) => formField(`${field.label} (${field.unit})`, field.id, quality[field.id] ?? "", { type: "number", step: field.step })).join("")}
+      ${DAIRY_QUALITY_RESULTS.map((field) => selectField(field.label, field.id, field.options, quality[field.id] || "nao_avaliado")).join("")}
+      <div class="form-divider span-2">Processo técnico e diagnóstico</div>
+      ${selectField("Produto / processo", "processProduct", processProductOptions, quality.processProduct || "leite-pasteurizado")}
+      ${DAIRY_PROCESS_MEASUREMENTS.map((field) => formField(`${field.label} (${field.unit})`, field.id, quality[field.id] ?? "", { type: "number", step: field.step })).join("")}
+      ${selectField("Responsável pela análise", "responsible", responsibleOptions, quality.responsible || "")}
+      ${selectField("Conferido / verificado por", "verifiedBy", verifiedByOptions, quality.verifiedBy || "")}
+      ${formField("Observações / referência da medição", "notes", current.notes, { wide: true, placeholder: "Ex.: medidor da tubulação, tanque ou observações adicionais" })}
+      <div class="form-group span-2"><span class="form-note-box">Preencha os resultados conforme a ficha. Os valores de referência impressos não são impostos como limites; a liberação é selecionada manualmente. Somente leite liberado entra no estoque disponível e no cálculo do custo mensal por litro.</span></div>
+    </div>`,
+    submitLabel: transfer ? "Salvar recebimento" : "Registrar recebimento",
+    onSubmit: "save-dairy-transfer",
+    wide: true,
+  });
+  if (transfer) editIdInModal(transfer.id);
+}
+
+function showDairyCollaboratorModal(person = null) {
+  const current = person ?? { name: "", role: "", notes: "" };
+  openModal({
+    title: person ? "Editar colaborador do Laticínio" : "Cadastrar colaborador do Laticínio",
+    description: "Cadastre pessoas que podem responder pela análise ou conferência do leite.",
+    body: `<div class="form-grid">
+      ${formField("Nome", "name", current.name, { required: true, wide: true })}
+      ${formField("Função", "role", current.role || "", { placeholder: "Ex.: responsável pela análise", wide: true })}
+      ${formField("Observações", "notes", current.notes || "", { type: "textarea", wide: true })}
+    </div>`,
+    submitLabel: person ? "Salvar alterações" : "Cadastrar colaborador",
+    onSubmit: "save-dairy-collaborator",
+    onDelete: person ? { action: "delete-dairy-collaborator", id: person.id, label: "Excluir colaborador do Laticínio" } : null,
+  });
+  if (person) editIdInModal(person.id);
+}
+
+function showDairyCostModal(entry = null) {
+  const current = entry ?? {
+    date: todayKey(),
+    centerId: "herd",
+    category: "Alimentação",
+    description: "",
+    amount: "",
+  };
+  const centers = DAIRY_EXPENSE_CENTERS.map((center) => [
+    center.id,
+    `${center.code} · ${center.name}`,
+  ]);
+  openModal({
+    title: entry ? "Editar despesa do CASE AGRO" : "Lançar despesa do CASE AGRO",
+    description: "Registre despesas da pecuária leiteira, custos comuns do laticínio ou apoio.",
+    body: `<div class="form-grid">
+      ${formField("Data", "date", current.date, { type: "date", required: true })}
+      ${selectField("Centro de custo", "centerId", centers, current.centerId || "herd", { required: true })}
+      ${selectField("Categoria", "category", [["Alimentação", "Alimentação do rebanho"], ["Sanidade", "Sanidade e medicamentos"], ["Mão de obra", "Mão de obra"], ["Energia e água", "Energia e água"], ["Qualidade e higienização", "Qualidade e higienização"], ["Manutenção", "Manutenção"], ["Expedição", "Expedição e logística"], ["Outros", "Outros"]], current.category || "Outros", { wide: true })}
+      ${formField("Descrição", "description", current.description, { required: true, wide: true, placeholder: "Ex.: silagem, reagentes, higienização CIP" })}
+      ${formField("Valor (R$)", "amount", current.amount, { type: "number", min: 0.01, step: "0.01", required: true, wide: true })}
+      <div class="form-group span-2"><span class="form-note-box">Os custos diretos das linhas 2.02 a 2.05 são informados nos lotes de fabricação. Os custos comuns dos centros 2.01 e 3.01 ainda não são rateados automaticamente.</span></div>
+    </div>`,
+    submitLabel: entry ? "Salvar despesa" : "Lançar despesa",
+    onSubmit: "save-dairy-cost",
+  });
+  if (entry) editIdInModal(entry.id);
+}
+
+function showDairyBatchModal(batch = null) {
+  const defaultLine = batch?.productLine || DAIRY_PRODUCTS[0].id;
+  const defaultProductName = DAIRY_PRODUCTS.find((product) => product.id === defaultLine)?.name || "";
+  const current = batch ?? {
+    date: todayKey(),
+    batchCode: "",
+    productLine: defaultLine,
+    productName: "",
+    milkEquivalentLiters: "",
+    outputQuantity: "",
+    outputUnit: defaultLine === "pasteurized" ? "L" : defaultLine === "yogurt" ? "unidade" : "kg",
+    ingredientsCost: 0,
+    packagingCost: 0,
+    laborCost: 0,
+    energyCost: 0,
+    otherCost: 0,
+    notes: "",
+  };
+  openModal({
+    title: batch ? "Editar lote de fabricação" : "Registrar lote de fabricação",
+    description: "Informe o leite equivalente usado e os custos diretos deste lote.",
+    body: `<div class="form-grid">
+      ${formField("Data de fabricação", "date", current.date, { type: "date", required: true })}
+      ${formField("Código do lote", "batchCode", current.batchCode, { placeholder: "Opcional" })}
+      ${selectField("Centro de custo / linha", "productLine", DAIRY_PRODUCTS.map((product) => [product.id, `${DAIRY_COST_CENTERS.find((center) => center.id === product.centerId)?.code} · ${product.name}`]), current.productLine, { required: true })}
+      ${formField("Produto / variedade", "productName", current.productName || "", { placeholder: defaultProductName })}
+      ${formField("Leite equivalente utilizado (L)", "milkEquivalentLiters", current.milkEquivalentLiters, { type: "number", min: 0.01, step: "0.01", required: true })}
+      ${formField("Quantidade produzida", "outputQuantity", current.outputQuantity, { type: "number", min: 0.01, step: "0.01", required: true })}
+      ${selectField("Unidade de produção", "outputUnit", [["L", "Litros"], ["kg", "Quilos"], ["unidade", "Unidades"]], current.outputUnit || "kg", { required: true })}
+      <div class="form-divider span-2">Custos diretos do lote (R$)</div>
+      ${formField("Ingredientes / insumos", "ingredientsCost", current.ingredientsCost ?? 0, { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Embalagens e rótulos", "packagingCost", current.packagingCost ?? 0, { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Mão de obra direta", "laborCost", current.laborCost ?? 0, { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Energia / processamento", "energyCost", current.energyCost ?? 0, { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Outros custos diretos", "otherCost", current.otherCost ?? 0, { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Observações / perdas / coprodutos", "notes", current.notes, { wide: true, placeholder: "Para manteiga, informe o leite equivalente ao creme utilizado." })}
+      <div class="form-group span-2"><span class="form-note-box">O custo do leite é calculado com os custos mensais da pecuária leiteira. Os campos acima compõem o custo direto do lote. Custos comuns aguardam critério de rateio.</span></div>
+    </div>`,
+    submitLabel: batch ? "Salvar lote" : "Registrar lote",
+    onSubmit: "save-dairy-batch",
+  });
+  if (batch) editIdInModal(batch.id);
+}
+
+function showUtilityEstimateModal(estimate = null) {
+  const current = estimate ?? {
+    site: CASE_UNITS[0].name,
+    period: "",
+    students: "",
+    turns: "",
+    energy: { consumption: "", cost: "" },
+    water: { consumption: "", cost: "" },
+    sewage: { cost: "" },
+    method: "",
+  };
+  openModal({
+    title: estimate ? "Editar estimativa de consumo" : "Nova estimativa de consumo",
+    description: "Informe os maiores valores estimados para o consumo de energia, água e esgoto deste evento e unidade.",
+    body: `<div class="form-grid">
+      ${selectField("Unidade / eixo", "site", UNIT_OPTIONS, current.site || CASE_UNITS[0].name, { required: true })}
+      ${formField("Período do evento", "period", current.period, { required: true, placeholder: "Ex.: 10 a 25 de novembro de 2026" })}
+      ${formField("Alunos atendidos", "students", current.students, { type: "number", min: 1, step: 1, required: true })}
+      ${formField("Turnos do evento", "turns", current.turns ?? "", { type: "number", min: 0, step: 1 })}
+      ${formField("Energia · consumo máximo estimado (kWh)", "energyConsumption", current.energy.consumption ?? current.energy.consumptionMax ?? "", { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Energia · custo máximo estimado (R$)", "energyCost", current.energy.cost ?? current.energy.costMax ?? "", { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Água · consumo máximo estimado (m³)", "waterConsumption", current.water.consumption ?? current.water.consumptionMax ?? "", { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Água · custo máximo estimado (R$)", "waterCost", current.water.cost ?? current.water.costMax ?? "", { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Esgoto · custo máximo estimado (R$)", "sewageCost", current.sewage.cost ?? current.sewage.costMax ?? "", { type: "number", min: 0, step: "0.01", required: true })}
+      ${formField("Origem / premissas da estimativa", "method", current.method, { type: "textarea", wide: true, placeholder: "Ex.: estimativa por fotos e premissas de uso; não é leitura de medidor ou fatura." })}
+    </div>`,
+    submitLabel: estimate ? "Salvar alterações" : "Salvar estimativa",
+    onSubmit: "save-utility-estimate",
+    onDelete: estimate ? { action: "delete-utility-estimate", id: estimate.id, label: "Excluir estimativa" } : null,
+    wide: true,
+  });
+}
+
+function showFiscalNoteModal() {
+  const financeItemOptions = [
+    ["", "Sem vínculo com lançamento"],
+    ...state.financeItems.map((item) => [item.id, `${item.date ? formatDate(item.date) : "Sem data"} · ${item.description || item.name}`]),
+  ];
+  openModal({
+    title: "Cadastrar nota fiscal",
+    description: "Registre os dados da nota e anexe o arquivo PDF ou uma imagem.",
+    body: `<div class="form-grid">
+      ${formField("Fornecedor", "supplier", "", { required: true, wide: true })}
+      ${formField("Número da nota", "invoiceNumber", "", { required: true })}
+      ${formField("Data de emissão", "date", todayKey(), { type: "date", required: true })}
+      ${formField("Valor total (R$)", "amount", "", { type: "number", min: 0, step: "0.01", required: true })}
+      ${selectField("Lançamento financeiro relacionado", "financeItemId", financeItemOptions, "")}
+      <div class="form-group span-2"><label for="field-invoiceFile">Arquivo da nota (PDF ou imagem)</label><input class="field-input" id="field-invoiceFile" name="invoiceFile" type="file" accept="application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic,.heif,.webp" required><small class="metric-caption">Anexe o PDF ou uma foto da nota para consultar posteriormente.</small></div>
+    </div>`,
+    submitLabel: "Salvar nota fiscal",
+    onSubmit: "save-fiscal-note",
+    wide: true,
   });
 }
 
@@ -1285,6 +2360,23 @@ function handleSubmit(event) {
   event.preventDefault();
   const data = readFormValues(form);
   const handler = form.closest("#modal-content").dataset.submit;
+  if (handler === "save-fiscal-note") {
+    const submitButton = form.querySelector('button[type="submit"]');
+    submitButton.disabled = true;
+    saveFiscalNote(data).catch((error) => {
+      notify(error.message || "Não foi possível salvar a nota fiscal.", true);
+      if (submitButton.isConnected) submitButton.disabled = false;
+    });
+    return;
+  }
+  if (handler === "save-utility-estimate") {
+    try {
+      saveUtilityEstimate(data, form.dataset.recordId);
+    } catch (error) {
+      notify(error.message || "Não foi possível salvar a estimativa.", true);
+    }
+    return;
+  }
   try {
     const handlers = {
       "save-visit": saveVisit,
@@ -1293,9 +2385,16 @@ function handleSubmit(event) {
       "save-school": saveSchool,
       "save-space": saveSpace,
       "save-equipment": saveEquipment,
+      "save-uniform": saveUniform,
+      "save-uniform-movement": saveUniformMovement,
       "save-vehicle": saveVehicle,
       "save-staff": saveStaff,
+      "save-staff-schedule": saveStaffSchedule,
       "save-finance-item": saveFinanceItem,
+      "save-dairy-transfer": saveDairyTransfer,
+      "save-dairy-cost": saveDairyCost,
+      "save-dairy-batch": saveDairyBatch,
+      "save-dairy-collaborator": saveDairyCollaborator,
     };
     const save = handlers[handler];
     if (!save) throw new Error("Este tipo de cadastro não pode ser salvo.");
@@ -1372,6 +2471,57 @@ function saveEquipment(data, id) {
   notify(existing ? "Equipamento atualizado." : "Equipamento adicionado à biblioteca.");
 }
 
+function saveUniform(data, id) {
+  const quantity = Number(data.quantity);
+  if (!Number.isInteger(quantity) || quantity < 0) throw new RangeError("Informe uma quantidade inteira igual ou maior que zero.");
+  const unitCost = data.unitCost === "" ? "" : Number(data.unitCost);
+  if (unitCost !== "" && (!Number.isFinite(unitCost) || unitCost < 0)) throw new RangeError("Informe um custo unitário válido, igual ou maior que zero.");
+  const record = {
+    id: id || uid(),
+    name: String(data.name || "").trim(),
+    site: data.site,
+    size: String(data.size || "").trim(),
+    quantity,
+    unitCost,
+    notes: String(data.notes || "").trim(),
+  };
+  if (!record.name || !record.size) throw new Error("Informe a peça e o tamanho.");
+  const existing = state.uniforms.find((item) => item.id === id);
+  if (existing) Object.assign(existing, record);
+  else state.uniforms.push(record);
+  persist();
+  closeModal();
+  renderPage(activePage);
+  notify(existing ? "Uniforme atualizado." : "Uniforme cadastrado.");
+}
+
+function saveUniformMovement(data) {
+  const quantity = Number(data.quantity);
+  const uniform = state.uniforms.find((item) => item.id === data.uniformId);
+  if (!uniform) throw new Error("Selecione uma peça de uniforme.");
+  if (!Number.isInteger(quantity) || quantity < 1) throw new RangeError("Informe uma quantidade inteira maior que zero.");
+  if (data.kind === "saída" && quantity > Number(uniform.quantity || 0)) {
+    throw new RangeError(`Estoque insuficiente. Há ${Number(uniform.quantity || 0)} unidade(s) de ${uniform.name} tamanho ${uniform.size}.`);
+  }
+  if (data.kind === "saída" && !String(data.person || "").trim()) {
+    throw new Error("Informe a pessoa que recebeu o uniforme.");
+  }
+  uniform.quantity = Number(uniform.quantity || 0) + (data.kind === "entrada" ? quantity : -quantity);
+  state.uniformTransactions.push({
+    id: uid(),
+    date: data.date,
+    kind: data.kind,
+    uniformId: uniform.id,
+    quantity,
+    person: String(data.person || "").trim(),
+    notes: String(data.notes || "").trim(),
+  });
+  persist();
+  closeModal();
+  renderLibrary();
+  notify(data.kind === "entrada" ? "Entrada registrada no estoque." : "Saída registrada no estoque.");
+}
+
 function saveVehicle(data, id) {
   const capacity = Number(data.capacity);
   const quantity = Number(data.quantity);
@@ -1389,6 +2539,25 @@ function saveVehicle(data, id) {
   notify(existing ? "Veículo atualizado." : "Veículo adicionado à biblioteca.");
 }
 
+function saveVehicleOperatingCosts() {
+  const parameters = {
+    dieselPricePerLiter: Number($("#vehicle-cost-diesel").value),
+    kilometersPerLiter: Number($("#vehicle-cost-efficiency").value),
+    tireCostPerKm: Number($("#vehicle-cost-tires").value),
+    oilAndFiltersCostPerKm: Number($("#vehicle-cost-oil").value),
+    mechanicalMaintenanceCostPerKm: Number($("#vehicle-cost-mechanics").value),
+  };
+  if (!Number.isFinite(parameters.dieselPricePerLiter) || parameters.dieselPricePerLiter <= 0
+    || !Number.isFinite(parameters.kilometersPerLiter) || parameters.kilometersPerLiter <= 0
+    || ![parameters.tireCostPerKm, parameters.oilAndFiltersCostPerKm, parameters.mechanicalMaintenanceCostPerKm].every((cost) => Number.isFinite(cost) && cost >= 0)) {
+    throw new RangeError("Informe valores válidos; o consumo médio deve ser maior que zero.");
+  }
+  state.settings.vehicleOperatingCosts = parameters;
+  persist();
+  renderLibrary();
+  notify("Parâmetros de custo dos veículos salvos.");
+}
+
 function saveStaff(data, id) {
   const record = { id: id || uid(), name: String(data.name || "").trim(), site: data.site || COMPLEX_SCOPE, role: String(data.role || "").trim(), phone: String(data.phone || "").trim(), notes: String(data.notes || "").trim() };
   if (!record.name) throw new Error("Informe o nome do colaborador.");
@@ -1401,21 +2570,365 @@ function saveStaff(data, id) {
   notify(existing ? "Colaborador atualizado." : "Colaborador adicionado à biblioteca.");
 }
 
+function saveStaffSchedule(data, id) {
+  const person = state.staff.find((item) => item.id === data.staffId);
+  if (!person) throw new Error("Selecione um colaborador cadastrado.");
+  if (!parseDate(data.date)) throw new Error("Informe um dia válido para o lançamento.");
+  if (data.date < state.settings.staffWeekFrom || data.date > state.settings.staffWeekTo) {
+    throw new Error("O dia do lançamento precisa estar dentro do período semanal selecionado.");
+  }
+  const value = data.value === undefined || data.value === ""
+    ? staffShiftValue(person.role, data.shift)
+    : Number(data.value);
+  if (!Number.isFinite(value) || value < 0) throw new RangeError("Informe um valor igual ou maior que zero.");
+  const record = {
+    id: id || uid(),
+    date: data.date,
+    staffId: person.id,
+    staffName: person.name,
+    role: person.role || "",
+    shift: data.shift,
+    value,
+    signature: String(data.signature || "").trim(),
+  };
+  const existing = state.staffSchedules.find((item) => item.id === id);
+  if (existing) Object.assign(existing, record);
+  else state.staffSchedules.push(record);
+  persist();
+  closeModal();
+  renderLibrary();
+  notify(existing ? "Lançamento diário atualizado." : "Lançamento diário adicionado.");
+}
+
+function applyStaffWeek() {
+  const from = $("#staff-week-from").value;
+  const start = parseDate(from);
+  if (!start) throw new Error("Informe a segunda-feira da semana.");
+  start.setHours(12, 0, 0, 0);
+  if (start.getDay() !== 1) throw new Error("A semana deve começar em uma segunda-feira.");
+  const end = new Date(start);
+  end.setDate(end.getDate() + 4);
+  const to = dateKey(end);
+  state.settings.staffWeekFrom = from;
+  state.settings.staffWeekTo = to;
+  persist();
+  renderLibrary();
+}
+
+function closeStaffWeek() {
+  const from = state.settings.staffWeekFrom || currentWeekRange().from;
+  const to = state.settings.staffWeekTo || currentWeekRange().to;
+  const totals = staffScheduleTotalsByPerson(state.staffSchedules, from, to);
+  if (!totals.length) throw new Error("Não há lançamentos nesta semana para fechar.");
+  const existing = (state.closedStaffWeeks || []).find((week) => week.from === from && week.to === to);
+  if (existing) throw new Error("Esta semana já está fechada.");
+  const closedWeek = {
+    from,
+    to,
+    closedAt: todayKey(),
+    total: staffScheduleTotal(state.staffSchedules, from, to),
+    payments: totals.map((person) => ({
+      staffId: person.staffId,
+      staffName: person.staffName,
+      days: person.days,
+      value: person.value,
+    })),
+  };
+  state.closedStaffWeeks.push(closedWeek);
+  persist();
+  renderLibrary();
+  notify("Semana fechada e total consolidado para pagamento.");
+  printStaffPayment(closedWeek);
+}
+
+function printStaffPayment(week) {
+  if (!week) return;
+  const paymentRows = (week.payments || []).map((payment) => `
+    <tr>
+      <td>${escapeHtml(payment.staffName)}</td>
+      <td>${Number(payment.days || 0)} dia(s)</td>
+      <td>${escapeHtml(formatCurrency(Number(payment.value || 0)))}</td>
+    </tr>`).join("");
+  $("#print-document").innerHTML = `
+    <div class="print-cover">
+      <div class="print-kicker">CASE VIVER · FECHAMENTO SEMANAL</div>
+      <h1>Relatório para pagamento</h1>
+      <div class="print-facts">
+        <span><strong>Período</strong>${escapeHtml(formatDate(week.from))} a ${escapeHtml(formatDate(week.to))}</span>
+        <span><strong>Data do fechamento</strong>${escapeHtml(formatDate(week.closedAt))}</span>
+        <span><strong>Total geral</strong>${escapeHtml(formatCurrency(Number(week.total || 0)))}</span>
+      </div>
+      <table class="print-table">
+        <thead><tr><th>Colaborador</th><th>Comparecimentos</th><th>Total a pagar</th></tr></thead>
+        <tbody>${paymentRows}</tbody>
+        <tfoot><tr><th colspan="2">TOTAL DA SEMANA</th><th>${escapeHtml(formatCurrency(Number(week.total || 0)))}</th></tr></tfoot>
+      </table>
+      <footer>Fechamento administrativo · documento exclusivo para pagamento</footer>
+    </div>`;
+  const cleanup = () => {
+    document.body.classList.remove("individual-print");
+    $("#print-document").replaceChildren();
+    window.removeEventListener("afterprint", cleanup);
+  };
+  document.body.classList.add("individual-print");
+  window.addEventListener("afterprint", cleanup, { once: true });
+  window.print();
+  window.setTimeout(cleanup, 3000);
+}
+
 function saveFinanceItem(data, id) {
   const unitCost = Number(data.unitCost);
-  const perStudent = Number(data.perStudent);
-  if (!Number.isFinite(unitCost) || unitCost < 0 || !Number.isFinite(perStudent) || perStudent < 0) {
+  const quantity = Number(data.quantity);
+  if (!Number.isFinite(unitCost) || unitCost < 0 || !Number.isFinite(quantity) || quantity < 0) {
     throw new RangeError("Preço e quantidade devem ser números iguais ou maiores que zero.");
   }
-  const record = { id: id || uid(), name: String(data.name || "").trim(), category: data.category, perStudent, unit: String(data.unit || "").trim(), unitCost, site: data.site || COMPLEX_SCOPE };
-  if (!record.name || !record.unit) throw new Error("Informe o nome do insumo e a unidade.");
+  const date = String(data.date || "");
+  const parsedDate = parseDate(date);
+  if (!parsedDate || dateKey(parsedDate) !== date) throw new Error("Informe uma data válida para o lançamento.");
+  const description = String(data.description || "").trim();
+  const record = { id: id || uid(), name: description, description, designation: String(data.designation || "").trim(), category: String(data.category || "Produção"), date, quantity, perStudent: quantity, unit: String(data.unit || "").trim(), unitCost, total: quantity * unitCost, site: data.site || COMPLEX_SCOPE };
+  if (!record.description || !record.unit) throw new Error("Informe a descrição e a unidade.");
   const existing = state.financeItems.find((item) => item.id === id);
   if (existing) Object.assign(existing, record);
   else state.financeItems.push(record);
   persist();
   closeModal();
   renderPage(activePage);
-  notify(existing ? "Insumo atualizado." : "Insumo adicionado ao planejamento.");
+  notify(existing ? "Lançamento atualizado." : "Custo efetivo lançado.");
+}
+
+function saveDairyTransfer(data, id) {
+  const litersReceived = Number(data.litersReceived);
+  const litersRejected = Number(data.litersRejected);
+  if (!dairyMonth(data.date) || !Number.isFinite(litersReceived) || litersReceived <= 0) {
+    throw new RangeError("Informe uma data e um volume recebido maior que zero.");
+  }
+
+  if (!Number.isFinite(litersRejected) || litersRejected < 0 || litersRejected > litersReceived) {
+    throw new RangeError("O volume rejeitado deve estar entre zero e os litros recebidos.");
+  }
+  if (!["aguardando", "liberado", "rejeitado"].includes(data.qualityStatus)) {
+    throw new Error("Selecione uma situação de qualidade válida.");
+  }
+  const record = {
+    id: id || uid(),
+    date: data.date,
+    sampleTime: String(data.sampleTime || "").trim(),
+    litersReceived,
+    litersRejected,
+    qualityStatus: data.qualityStatus,
+    qualityTests: normalizeDairyQuality(data),
+    notes: String(data.notes || "").trim(),
+  };
+  const transfers = state.dairy.milkTransfers.filter((transfer) => transfer.id !== id);
+  transfers.push(record);
+  validateMilkBalance(transfers, state.dairy.productionBatches);
+  state.dairy.milkTransfers = transfers;
+  if (!persist()) return;
+  closeModal();
+  renderPage(activePage);
+  notify(id ? "Recebimento de leite atualizado." : "Recebimento de leite registrado.");
+}
+
+function saveDairyCollaborator(data, id) {
+  const name = String(data.name || "").trim();
+  if (!name) throw new RangeError("Informe o nome do colaborador do Laticínio.");
+  const record = {
+    id: id || uid(),
+    name,
+    role: String(data.role || "").trim(),
+    notes: String(data.notes || "").trim(),
+  };
+  const existing = state.dairy.collaborators.find((person) => person.id === id);
+  if (existing) Object.assign(existing, record);
+  else state.dairy.collaborators.push(record);
+  if (!persist()) return;
+  closeModal();
+  renderPage(activePage);
+  notify(existing ? "Colaborador do Laticínio atualizado." : "Colaborador do Laticínio cadastrado.");
+}
+
+function saveDairyCost(data, id) {
+  const amount = Number(data.amount);
+  if (!dairyMonth(data.date) || !Number.isFinite(amount) || amount <= 0) {
+    throw new RangeError("Informe uma data e um valor maior que zero.");
+  }
+  if (!DAIRY_EXPENSE_CENTERS.some((center) => center.id === data.centerId)) {
+    throw new Error("Selecione um centro de custo válido para esta despesa.");
+  }
+  const record = {
+    id: id || uid(),
+    date: data.date,
+    centerId: data.centerId,
+    category: String(data.category || "Outros").trim(),
+    description: String(data.description || "").trim(),
+    amount,
+  };
+  if (!record.description) throw new Error("Informe a descrição da despesa.");
+  const existing = state.dairy.costEntries.find((entry) => entry.id === id);
+  if (existing) Object.assign(existing, record);
+  else state.dairy.costEntries.push(record);
+  if (!persist()) return;
+  closeModal();
+  renderPage(activePage);
+  notify(id ? "Despesa do CASE AGRO atualizada." : "Despesa do CASE AGRO registrada.");
+}
+
+function saveDairyBatch(data, id) {
+  const milkEquivalentLiters = Number(data.milkEquivalentLiters);
+  const outputQuantity = Number(data.outputQuantity);
+  const costs = Object.fromEntries(["ingredientsCost", "packagingCost", "laborCost", "energyCost", "otherCost"]
+    .map((field) => [field, Number(data[field])]));
+  if (!dairyMonth(data.date) || !Number.isFinite(milkEquivalentLiters) || milkEquivalentLiters <= 0) {
+    throw new RangeError("Informe uma data e um volume de leite equivalente maior que zero.");
+  }
+  if (!Number.isFinite(outputQuantity) || outputQuantity <= 0) {
+    throw new RangeError("A quantidade produzida deve ser maior que zero.");
+  }
+  if (!DAIRY_PRODUCTS.some((product) => product.id === data.productLine)) {
+    throw new Error("Selecione uma linha de produção válida.");
+  }
+  if (!["L", "kg", "unidade"].includes(data.outputUnit)) {
+    throw new Error("Selecione uma unidade de produção válida.");
+  }
+  if (Object.values(costs).some((amount) => !Number.isFinite(amount) || amount < 0)) {
+    throw new RangeError("Os custos diretos devem ser valores iguais ou maiores que zero.");
+  }
+  const product = DAIRY_PRODUCTS.find((entry) => entry.id === data.productLine);
+  const record = {
+    id: id || uid(),
+    date: data.date,
+    batchCode: String(data.batchCode || "").trim(),
+    productLine: product.id,
+    productName: String(data.productName || "").trim() || product.name,
+    milkEquivalentLiters,
+    outputQuantity,
+    outputUnit: data.outputUnit,
+    ...costs,
+    notes: String(data.notes || "").trim(),
+  };
+  const batches = state.dairy.productionBatches.filter((batch) => batch.id !== id);
+  batches.push(record);
+  validateMilkBalance(state.dairy.milkTransfers, batches);
+  state.dairy.productionBatches = batches;
+  if (!persist()) return;
+  closeModal();
+  renderPage(activePage);
+  notify(id ? "Lote de fabricação atualizado." : "Lote de fabricação registrado.");
+}
+
+function deleteDairyRecord(collection, id, label) {
+  const nextRecords = state.dairy[collection].filter((record) => record.id !== id);
+  if (nextRecords.length === state.dairy[collection].length || !confirmAction(`Excluir ${label}?`)) return;
+  if (collection === "milkTransfers") {
+    validateMilkBalance(nextRecords, state.dairy.productionBatches);
+  }
+  state.dairy[collection] = nextRecords;
+  if (!persist()) return;
+  renderPage(activePage);
+  notify(`${label.charAt(0).toUpperCase()}${label.slice(1)} excluído.`);
+}
+
+function saveUtilityEstimate(data, id) {
+  const turns = data.turns === "" ? 0 : Number(data.turns);
+  const estimate = {
+    id: id || uid(),
+    site: String(data.site || "").trim(),
+    period: String(data.period || "").trim(),
+    students: Number(data.students),
+    turns,
+    method: String(data.method || "").trim(),
+    energy: {
+      consumption: Number(data.energyConsumption),
+      unit: "kWh",
+      cost: Number(data.energyCost),
+    },
+    water: {
+      consumption: Number(data.waterConsumption),
+      unit: "m³",
+      cost: Number(data.waterCost),
+    },
+    sewage: {
+      cost: Number(data.sewageCost),
+    },
+  };
+  if (!estimate.site || !estimate.period) throw new Error("Informe a unidade e o período do evento.");
+  if (!Number.isInteger(estimate.turns) || estimate.turns < 0) throw new RangeError("Informe uma quantidade de turnos válida.");
+  summarizeUtilityCosts(estimate);
+  const index = state.utilityEstimates.findIndex((item) => item.id === id);
+  if (index >= 0) state.utilityEstimates[index] = estimate;
+  else state.utilityEstimates.unshift(estimate);
+  persist();
+  closeModal();
+  renderPage(activePage);
+  notify(index >= 0 ? "Estimativa atualizada." : "Estimativa cadastrada.");
+}
+
+function deleteUtilityEstimate(id) {
+  const estimate = state.utilityEstimates.find((item) => item.id === id);
+  if (!estimate || !confirmAction(`Excluir a estimativa de ${estimate.site} do período ${estimate.period}?`)) return;
+  state.utilityEstimates = state.utilityEstimates.filter((item) => item.id !== id);
+  persist();
+  closeModal();
+  renderPage(activePage);
+  notify("Estimativa excluída.");
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(new Error("Não foi possível ler o arquivo selecionado."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function saveFiscalNote(data) {
+  const file = data.invoiceFile;
+  if (!(file instanceof File) || !file.size) throw new Error("Selecione o arquivo da nota fiscal.");
+  const fileName = file.name.toLocaleLowerCase("pt-BR");
+  const isPdf = file.type === "application/pdf" || fileName.endsWith(".pdf");
+  const isImage = file.type.startsWith("image/") || /\.(?:jpe?g|png|heic|heif|webp)$/.test(fileName);
+  if (!isPdf && !isImage) throw new Error("O arquivo da nota fiscal deve ser PDF ou imagem.");
+  const supplier = String(data.supplier || "").trim();
+  const invoiceNumber = String(data.invoiceNumber || "").trim();
+  const date = String(data.date || "");
+  const parsedDate = parseDate(date);
+  const amount = Number(data.amount);
+  if (!supplier || !invoiceNumber) throw new Error("Informe o fornecedor e o número da nota fiscal.");
+  if (!parsedDate || dateKey(parsedDate) !== date) throw new Error("Informe uma data de emissão válida.");
+  if (!Number.isFinite(amount) || amount < 0) throw new RangeError("Informe um valor válido igual ou maior que zero.");
+  const linkedItem = state.financeItems.find((item) => item.id === data.financeItemId);
+  if (data.financeItemId && !linkedItem) throw new Error("O lançamento financeiro selecionado não foi encontrado.");
+  const note = {
+    id: uid(),
+    supplier,
+    invoiceNumber,
+    date,
+    amount,
+    financeItemId: linkedItem?.id || "",
+    financeDescription: linkedItem?.description || linkedItem?.name || "",
+    name: file.name,
+    size: file.size,
+    type: isPdf ? "pdf" : "image",
+    dataUrl: await readFileAsDataUrl(file),
+  };
+  await saveDocumentFile(note);
+  state.fiscalNotes.unshift(note);
+  persist();
+  closeModal();
+  renderPage(activePage);
+  notify("Nota fiscal cadastrada.");
+}
+
+async function deleteFiscalNote(id) {
+  const note = state.fiscalNotes.find((item) => item.id === id);
+  if (!note || !confirmAction(`Excluir a nota fiscal ${note.invoiceNumber} de ${note.supplier}?`)) return;
+  await deleteDocumentFile(note.id);
+  state.fiscalNotes = state.fiscalNotes.filter((item) => item.id !== id);
+  persist();
+  renderPage(activePage);
+  notify("Nota fiscal excluída.");
 }
 
 function confirmAction(message) {
@@ -1461,8 +2974,12 @@ function deleteLibraryRecord(tab, id) {
     state.visits.forEach((visit) => { visit.staffAssignments = (visit.staffAssignments ?? []).filter((entry) => entry.staffId !== id); });
     state.maintenance.forEach((task) => { if (task.assignee === record.name) task.assignee = ""; });
   }
-  if (tab === "vehicles") state.visits.forEach((visit) => { visit.vehicleIds = (visit.vehicleIds ?? []).filter((vehicleId) => vehicleId !== id); });
+  if (tab === "vehicles") state.visits.forEach((visit) => {
+    visit.vehicleIds = (visit.vehicleIds ?? []).filter((vehicleId) => vehicleId !== id);
+    if (visit.vehicleCounts) delete visit.vehicleCounts[id];
+  });
   if (tab === "schools") state.visits.forEach((visit) => { if (visit.schoolId === id) visit.schoolId = ""; });
+  if (tab === "uniforms") state.uniformTransactions = (state.uniformTransactions || []).filter((entry) => entry.uniformId !== id);
   if (tab === "financeItems") {
     state.settings.libraryTab = "schools";
     state.settings.libraryTab = state.settings.libraryTab in LIBRARY_TABS ? state.settings.libraryTab : "schools";
@@ -1478,7 +2995,7 @@ function showIndividualVisit(visit) {
   const timeline = buildVisitAgenda(visit);
   const program = getProgram(visit);
   const vehicles = state.vehicles.filter((vehicle) => visit.vehicleIds?.includes(vehicle.id));
-  const capacity = vehicles.reduce((sum, vehicle) => sum + Number(vehicle.capacity || 0) * Number(vehicle.quantity || 1), 0);
+  const capacity = vehicles.reduce((sum, vehicle) => sum + Number(vehicle.capacity || 0) * getVisitVehicleCount(visit, vehicle), 0);
   const mappedSchool = state.schools.find((school) => school.id === visit.schoolId);
   const route = mappedSchool?.address
     ? directionsUrl(mappedSchool.address, getSiteAddress(visit.site) || visit.site)
@@ -1492,7 +3009,7 @@ function showIndividualVisit(visit) {
       <div class="form-group"><span class="field-label">HORÁRIO</span><span class="cell-primary">${escapeHtml(visit.startTime)}–${escapeHtml(addMinutes(visit.startTime, 240))} · 4 horas</span></div>
       <div class="form-group span-2"><span class="field-label">${visit.mode === "interleaved" ? "ROTEIRO E ROTAÇÃO DOS GRUPOS" : "PROGRAMAÇÃO PEDAGÓGICA"}</span><div class="table-wrap"><table class="data-table"><thead><tr><th>Horário</th><th>Atividade</th><th>${visit.mode === "interleaved" ? "Grupo A" : "Grupo"}</th>${visit.mode === "interleaved" ? "<th>Grupo B</th>" : ""}</tr></thead><tbody>${timeline.map((block) => `<tr><td>${escapeHtml(block.startsAt)}–${escapeHtml(block.endsAt)}<br>${block.minutes} min</td><td>${escapeHtml(block.label)}</td><td>${block.rotation ? `${escapeHtml(block.groupA)} · ${block.groupASize} alunos` : visit.mode === "interleaved" ? "Etapa compartilhada" : `${escapeHtml(block.groupA)} · ${block.groupASize} alunos`}</td>${visit.mode === "interleaved" ? `<td>${block.rotation ? `${escapeHtml(block.groupB)} · ${block.groupBSize} alunos` : "Etapa compartilhada"}</td>` : ""}</tr>`).join("")}</tbody></table></div></div>
       <div class="form-group span-2"><span class="field-label">EQUIPE PROGRAMADA</span><span class="cell-primary">${visit.staffAssignments?.length ? visit.staffAssignments.map((assignment) => `${getStaffName(assignment.staffId)} (${assignment.hours}h)`).map(escapeHtml).join(" · ") : "Nenhum colaborador atribuído"}</span></div>
-      <div class="form-group span-2"><span class="field-label">TRANSPORTE REGISTRADO</span><span class="cell-primary">${vehicles.length ? `${vehicles.map((vehicle) => `${escapeHtml(vehicle.name)} (${vehicle.capacity} assentos × ${vehicle.quantity || 1})`).join(" · ")} · ${capacity} assentos` : "Nenhum veículo selecionado. Confirme transporte e acompanhantes com a equipe."}</span></div>
+      <div class="form-group span-2"><span class="field-label">TRANSPORTE REGISTRADO</span><span class="cell-primary">${vehicles.length ? `${vehicles.map((vehicle) => `${escapeHtml(vehicle.name)} (${vehicle.capacity} assentos × ${getVisitVehicleCount(visit, vehicle)})`).join(" · ")} · ${capacity} assentos` : "Nenhum veículo selecionado. Confirme transporte e acompanhantes com a equipe."}</span></div>
       ${visit.notes ? `<div class="form-group span-2"><span class="field-label">OBSERVAÇÕES</span><span class="cell-primary">${escapeHtml(visit.notes)}</span></div>` : ""}
       ${route ? `<div class="form-group span-2"><a class="button button-outline" href="${escapeAttribute(route)}" target="_blank" rel="noopener noreferrer">↗ Abrir rota no Google Maps</a></div>` : ""}
       <div class="form-group span-2"><span class="form-note-box">Confirme os horários de deslocamento e os endereços com a equipe. A proposta original registra turnos de 3h30, apesar de indicar visitação de 4h.</span></div>
@@ -1517,7 +3034,7 @@ function printIndividualVisit(visit) {
     `<tr><td>${escapeHtml(getStaffName(assignment.staffId))}</td><td>${escapeHtml(state.staff.find((person) => person.id === assignment.staffId)?.role || "Atuação a confirmar")}</td><td>${Number(assignment.hours)} horas</td></tr>`,
   ).join("");
   const transportRows = state.vehicles.filter((vehicle) => visit.vehicleIds?.includes(vehicle.id)).map((vehicle) =>
-    `<tr><td>${escapeHtml(vehicle.name)}</td><td>${escapeHtml(vehicle.site || "Unidade a confirmar")}</td><td>${Number(vehicle.capacity) * Number(vehicle.quantity || 1)} assentos</td></tr>`,
+    `<tr><td>${escapeHtml(vehicle.name)}</td><td>${escapeHtml(vehicle.site || "Unidade a confirmar")}</td><td>${Number(vehicle.capacity) * getVisitVehicleCount(visit, vehicle)} assentos</td></tr>`,
   ).join("");
   $("#print-document").innerHTML = `
     <div class="print-cover">
@@ -1559,6 +3076,76 @@ function printIndividualVisit(visit) {
   window.setTimeout(cleanup, 3000);
 }
 
+function printUnitVisitHistory(unitName) {
+  const unit = CASE_UNITS.find((item) => item.name === unitName);
+  if (!unit) throw new Error("Unidade do complexo não encontrada.");
+  const visits = state.visits
+    .filter((visit) => visit.site === unitName)
+    .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+  const pupils = visits.reduce((sum, visit) => sum + Number(visit.students || 0), 0);
+  const unitCosts = state.financeItems.filter((item) => item.site === unitName);
+  const staff = state.staff.filter((person) => person.site === unitName);
+  const unitStaffIds = new Set(staff.map((person) => person.id));
+  const closedWeeks = refreshClosedStaffWeeks(state.closedStaffWeeks || [], state.staffSchedules || [])
+    .map((week) => ({
+      ...week,
+      payments: (week.payments || []).filter((payment) => unitStaffIds.has(payment.staffId)),
+    }))
+    .filter((week) => (week.payments || []).length > 0)
+    .map((week) => ({
+      ...week,
+      total: (week.payments || []).reduce((sum, payment) => sum + Number(payment.value || 0), 0),
+    }));
+  const vehicleCosts = calculateVehicleOperatingCosts(
+    visits,
+    state.schools,
+    state.vehicles,
+    state.settings.vehicleOperatingCosts,
+  );
+  const unitUtilities = (state.utilityEstimates || []).filter((estimate) =>
+    estimate.site === unitName || estimate.site === COMPLEX_SCOPE
+  );
+  const expenseSummary = summarizeExpenses(unitCosts, closedWeeks, vehicleCosts.totalCost, unitUtilities);
+  const unitCostMetric = `<span><strong>${escapeHtml(formatCurrency(expenseSummary.totalMax))}</strong> custos desta unidade</span>`;
+  const rows = visits.map((visit) => {
+    const staffNames = (visit.staffAssignments ?? [])
+      .map((assignment) => getStaffName(assignment.staffId))
+      .filter(Boolean)
+      .join(", ");
+    return `<tr>
+      <td>${escapeHtml(formatDate(visit.date, { day: "2-digit", month: "2-digit", year: "numeric" }))}</td>
+      <td>${escapeHtml(visit.startTime)}–${escapeHtml(addMinutes(visit.startTime, 240))}</td>
+      <td>${escapeHtml(visit.schoolName || getSchoolName(visit))}<br><small>${escapeHtml(visit.title || "Visitação")}</small></td>
+      <td>${Number(visit.students)} alunos</td>
+      <td>${escapeHtml(staffNames || "Equipe não atribuída")}</td>
+      <td>${escapeHtml(statusLabel(visit.status))}</td>
+    </tr>`;
+  }).join("");
+  $("#print-document").innerHTML = `
+    <div class="print-cover">
+      <section class="unit-page-hero ${unit.tone}">
+        <button type="button" class="unit-back-link">← Voltar ao complexo</button>
+        <div class="unit-page-hero-content"><span class="unit-page-emblem">${unit.icon}</span><div><div class="eyebrow">${unit.code} · EIXO DO COMPLEXO</div><h1>${escapeHtml(unit.name)}</h1><p>${escapeHtml(unit.description)}</p></div></div>
+        <div class="unit-hero-metrics"><span><strong>${visits.length}</strong> visitações registradas</span><span><strong>${pupils}</strong> alunos</span>${unitCostMetric}</div>
+      </section>
+      <h1>Histórico de visitações</h1>
+      <p>${visits.length} registro(s) · emitido em ${escapeHtml(formatDate(todayKey(), { day: "numeric", month: "long", year: "numeric" }))}</p>
+      <table class="print-table">
+        <thead><tr><th>Data</th><th>Horário</th><th>Escola / turma</th><th>Participantes</th><th>Equipe</th><th>Status</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="6">Nenhuma visitação cadastrada para ${escapeHtml(unitName)}.</td></tr>`}</tbody>
+      </table>
+    </div>`;
+  const cleanup = () => {
+    document.body.classList.remove("history-print");
+    $("#print-document").replaceChildren();
+    window.removeEventListener("afterprint", cleanup);
+  };
+  document.body.classList.add("history-print");
+  window.addEventListener("afterprint", cleanup, { once: true });
+  window.print();
+  window.setTimeout(cleanup, 3000);
+}
+
 function exportDownload(name, text, type = "text/plain;charset=utf-8") {
   const blob = new Blob(["\ufeff", text], { type });
   const link = document.createElement("a");
@@ -1575,11 +3162,15 @@ function exportReport() {
   setReportData();
   const rows = [
     [`${state.settings.name} · ${PAGE_TITLES.reports}`],
-    [`Área: ${reportArea}`, `Período: ${reportFrom} a ${reportTo}`],
+    [`Área: ${reportArea}`, `Período: ${reportArea === "expenses" ? "Acumulado geral" : `${reportFrom} a ${reportTo}`}`],
+    ...(reportArea === "expenses" ? [["Resumo", "Valor"], ...reportData.stats] : []),
     reportData.columns,
     ...reportData.rows,
   ];
-  exportDownload(`case-viver-${reportArea}-${reportFrom}-${reportTo}.csv`, escapeCsv(rows), "text/csv;charset=utf-8");
+  const filename = reportArea === "expenses"
+    ? `case-viver-${reportArea}-acumulado-geral.csv`
+    : `case-viver-${reportArea}-${reportFrom}-${reportTo}.csv`;
+  exportDownload(filename, escapeCsv(rows), "text/csv;charset=utf-8");
   notify("Relatório exportado em CSV.");
 }
 
@@ -1596,6 +3187,24 @@ async function importBackup(file) {
   if (!incoming || ![1, 2].includes(incoming.version) || required.some((key) => !Array.isArray(incoming[key]))) {
     throw new Error("O arquivo não parece ser um backup válido do Case Viver.");
   }
+  if (incoming.staffSchedules !== undefined && !Array.isArray(incoming.staffSchedules)) {
+    throw new Error("O backup contém lançamentos diários de colaboradores inválidos.");
+  }
+  if (incoming.closedStaffWeeks !== undefined && !Array.isArray(incoming.closedStaffWeeks)) {
+    throw new Error("O backup contém fechamentos semanais inválidos.");
+  }
+  if (incoming.uniforms !== undefined && !Array.isArray(incoming.uniforms)) {
+    throw new Error("O backup contém cadastros de uniformes inválidos.");
+  }
+  if (incoming.uniformTransactions !== undefined && !Array.isArray(incoming.uniformTransactions)) {
+    throw new Error("O backup contém lançamentos de uniformes inválidos.");
+  }
+  if (incoming.fiscalNotes !== undefined && !Array.isArray(incoming.fiscalNotes)) {
+    throw new Error("O backup contém notas fiscais inválidas.");
+  }
+  if (incoming.utilityEstimates !== undefined && !Array.isArray(incoming.utilityEstimates)) {
+    throw new Error("O backup contém estimativas de energia e água inválidas.");
+  }
   validateSchedule(incoming.settings?.schedule ?? DEFAULT_SCHEDULE);
   const defaults = makeDefaultState();
   const programs = incoming.programs ?? defaults.programs;
@@ -1605,6 +3214,7 @@ async function importBackup(file) {
     ?? incoming.settings?.schedule
     ?? defaults.settings.interleavedSchedule;
   validateSchedule(interleavedSchedule);
+  const dairy = normalizeDairyData(incoming.dairy ?? defaults.dairy);
   if (!confirmAction("Restaurar este arquivo substituirá os dados salvos neste navegador. Esta ação não pode ser desfeita. Deseja continuar?")) return;
   state = {
     ...defaults,
@@ -1614,8 +3224,28 @@ async function importBackup(file) {
     staff: incoming.staff
       .filter((person) => person.notes !== "Nome na equipe responsável indicada pela proposta; a função individual não está especificada.")
       .map((person) => ({ ...person, site: person.site || COMPLEX_SCOPE })),
-    financeItems: incoming.financeItems.filter((item) => !isExampleMenuItem(item)).map((item) => ({ ...item, site: item.site || COMPLEX_SCOPE })),
-    settings: { ...defaults.settings, ...(incoming.settings ?? {}), interleavedSchedule },
+    staffSchedules: incoming.staffSchedules ?? [],
+    closedStaffWeeks: incoming.closedStaffWeeks ?? [],
+    uniforms: incoming.uniforms ?? [],
+    uniformTransactions: incoming.uniformTransactions ?? [],
+    fiscalNotes: incoming.fiscalNotes ?? [],
+    utilityEstimates: incoming.utilityEstimates ?? defaults.utilityEstimates,
+    dairy,
+    financeItems: incoming.financeItems.filter((item) => !isExampleMenuItem(item)).map((item) => ({
+      ...item,
+      description: item.description || item.name || "",
+      quantity: item.quantity ?? item.perStudent ?? 0,
+      site: item.site || COMPLEX_SCOPE,
+    })),
+    settings: {
+      ...defaults.settings,
+      ...(incoming.settings ?? {}),
+      vehicleOperatingCosts: {
+        ...defaults.settings.vehicleOperatingCosts,
+        ...(incoming.settings?.vehicleOperatingCosts ?? {}),
+      },
+      interleavedSchedule,
+    },
   };
   if (!persist()) return;
   calendarMonth = parseDate(`${state.settings.calendarMonth ?? monthKey(new Date())}-01`) ?? new Date();
@@ -1656,6 +3286,10 @@ function navigateCalendar(months) {
 }
 
 function saveReportFilters() {
+  if (reportArea === "expenses") {
+    renderReports();
+    return;
+  }
   const from = $("#report-from").value;
   const to = $("#report-to").value;
   if (from && to && from > to) throw new Error("A data inicial do relatório deve anteceder a data final.");
@@ -1666,25 +3300,38 @@ function saveReportFilters() {
 
 async function openOrDownloadDocument(id, downloadWord = false) {
   const file = state.documents.find((item) => item.id === id);
-  if (!file?.dataUrl) {
-    notify("Arquivo não disponível. Anexe-o novamente.", true);
-    return;
-  }
-  const response = await fetch(file.dataUrl);
+  if (!file) throw new Error("Documento não encontrado.");
+  if (!downloadWord) return openPdfFile(file);
+  const response = await fetch(file.dataUrl || `./${encodeURIComponent(file.name)}`);
+  if (!response.ok) throw new Error("O arquivo não está disponível neste computador.");
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
-  if (downloadWord) {
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = file.name;
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  } else {
-    window.open(url, "_blank", "noopener");
-  }
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = file.name;
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1200);
+}
+
+async function openPdfFile(file) {
+  const pdfWindow = window.open("about:blank", "_blank");
+  if (!pdfWindow) throw new Error("O navegador bloqueou a abertura do PDF.");
+  try {
+    const source = file.dataUrl || `./${encodeURIComponent(file.name)}`;
+    const response = await fetch(source);
+    if (!response.ok) throw new Error("O arquivo não está disponível neste computador.");
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    pdfWindow.opener = null;
+    pdfWindow.location.replace(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  } catch (error) {
+    pdfWindow?.close();
+    throw error;
+  }
 }
 
 function handleAction(button) {
@@ -1698,9 +3345,30 @@ function handleAction(button) {
       else if (action === "new-school") showSchoolModal();
       else if (action === "new-space") showSpaceModal();
       else if (action === "new-equipment") showEquipmentModal();
+      else if (action === "new-uniform") showUniformModal();
+      else if (action === "new-uniform-movement") showUniformMovementModal();
       else if (action === "new-vehicle") showVehicleModal();
       else if (action === "new-staff") showStaffModal();
+      else if (action === "new-staff-schedule") showStaffScheduleModal();
       else if (action === "new-finance-item") showFinanceItemModal();
+      else if (action === "new-fiscal-note") showFiscalNoteModal();
+      else if (action === "new-utility-estimate") showUtilityEstimateModal();
+      else if (action === "new-dairy-transfer") showDairyTransferModal();
+      else if (action === "new-dairy-cost") showDairyCostModal();
+      else if (action === "new-dairy-batch") showDairyBatchModal();
+      else if (action === "new-dairy-collaborator") showDairyCollaboratorModal();
+    } else if (action === "save-document") {
+      if (!pendingDocumentUpload) return;
+      saveDocumentFile(pendingDocumentUpload).then(() => {
+        state.documents.unshift(pendingDocumentUpload);
+        persist();
+        pendingDocumentUpload = null;
+        renderDashboard();
+        notify("Documento salvo com sucesso.");
+      }).catch((error) => {
+        console.error(error);
+        notify("Não foi possível salvar o documento neste navegador.", true);
+      });
     } else if (action === "open-module") {
       const module = button.dataset.module;
       if (module === "equipment") {
@@ -1713,9 +3381,22 @@ function handleAction(button) {
         go("library");
       }
     } else if (action === "open-document") {
-      openOrDownloadDocument(id, false).catch(() => notify("Não foi possível abrir o PDF.", true));
+      openOrDownloadDocument(id, false).catch((error) => notify(error.message || "Não foi possível abrir o PDF.", true));
     } else if (action === "download-document") {
-      openOrDownloadDocument(id, true).catch(() => notify("Não foi possível baixar o documento Word.", true));
+      openOrDownloadDocument(id, true).catch((error) => notify(error.message || "Não foi possível baixar o documento.", true));
+    } else if (action === "open-fiscal-note") {
+      const note = state.fiscalNotes.find((item) => item.id === id);
+      if (!note) throw new Error("Nota fiscal não encontrada.");
+      openPdfFile(note).catch((error) => notify(error.message || "Não foi possível abrir a nota fiscal.", true));
+    } else if (action === "delete-fiscal-note") {
+      deleteFiscalNote(id).catch((error) => notify(error.message || "Não foi possível excluir a nota fiscal.", true));
+    } else if (action === "edit-utility-estimate") {
+      const estimate = state.utilityEstimates.find((item) => item.id === id);
+      if (!estimate) throw new Error("Estimativa de consumo não encontrada.");
+      showUtilityEstimateModal(estimate);
+      editIdInModal(id);
+    } else if (action === "delete-utility-estimate") {
+      deleteUtilityEstimate(id);
     } else if (action === "delete-document") {
       state.documents = state.documents.filter((document) => document.id !== id);
       persist();
@@ -1725,8 +3406,38 @@ function handleAction(button) {
       showEquipmentModal(null, activeUnit);
     } else if (action === "add-unit-menu") {
       showFinanceItemModal(null, activeUnit);
+    } else if (action === "open-dairy-module") {
+      activeUnit = "Case Agro";
+      go("dairy");
+    } else if (action === "back-agro") {
+      activeUnit = "Case Agro";
+      go("case-space");
     } else if (action === "add-unit-staff") {
       showStaffModal(null, activeUnit);
+    } else if (action === "edit-dairy-transfer") {
+      const transfer = state.dairy.milkTransfers.find((item) => item.id === id);
+      if (!transfer) throw new Error("Recebimento de leite não encontrado.");
+      showDairyTransferModal(transfer);
+    } else if (action === "edit-dairy-cost") {
+      const entry = state.dairy.costEntries.find((item) => item.id === id);
+      if (!entry) throw new Error("Despesa do CASE AGRO não encontrada.");
+      showDairyCostModal(entry);
+    } else if (action === "edit-dairy-batch") {
+      const batch = state.dairy.productionBatches.find((item) => item.id === id);
+      if (!batch) throw new Error("Lote de fabricação não encontrado.");
+      showDairyBatchModal(batch);
+    } else if (action === "edit-dairy-collaborator") {
+      const person = state.dairy.collaborators.find((item) => item.id === id);
+      if (!person) throw new Error("Colaborador do Laticínio não encontrado.");
+      showDairyCollaboratorModal(person);
+    } else if (action === "delete-dairy-transfer") {
+      deleteDairyRecord("milkTransfers", id, "o recebimento de leite");
+    } else if (action === "delete-dairy-cost") {
+      deleteDairyRecord("costEntries", id, "a despesa");
+    } else if (action === "delete-dairy-batch") {
+      deleteDairyRecord("productionBatches", id, "o lote de fabricação");
+    } else if (action === "delete-dairy-collaborator") {
+      deleteDairyRecord("collaborators", id, "o colaborador do Laticínio");
     } else if (action === "edit-visit") {
       const visit = state.visits.find((item) => item.id === id);
       if (!visit) throw new Error("Visitação não encontrada.");
@@ -1757,12 +3468,51 @@ function handleAction(button) {
     } else if (action === "edit-equipment") {
       showEquipmentModal(state.equipment.find((item) => item.id === id));
       editIdInModal(id);
+    } else if (action === "edit-uniform") {
+      showUniformModal(state.uniforms.find((item) => item.id === id));
+      editIdInModal(id);
+    } else if (action === "delete-uniform-movement") {
+      const entry = (state.uniformTransactions || []).find((item) => item.id === id);
+      if (entry && confirmAction(`Excluir este lançamento de uniforme e desfazer o movimento no estoque?`)) {
+        const uniform = state.uniforms.find((item) => item.id === entry.uniformId);
+        if (uniform) {
+          uniform.quantity = Number(uniform.quantity || 0) + (entry.kind === "entrada" ? -Number(entry.quantity || 0) : Number(entry.quantity || 0));
+          if (uniform.quantity < 0) uniform.quantity = 0;
+        }
+        state.uniformTransactions = state.uniformTransactions.filter((item) => item.id !== id);
+        persist();
+        renderLibrary();
+        notify("Lançamento excluído e estoque ajustado.");
+      }
     } else if (action === "edit-vehicle") {
       showVehicleModal(state.vehicles.find((item) => item.id === id));
       editIdInModal(id);
     } else if (action === "edit-staff") {
       showStaffModal(state.staff.find((item) => item.id === id));
       editIdInModal(id);
+    } else if (action === "edit-staff-schedule") {
+      const entry = state.staffSchedules.find((item) => item.id === id);
+      if (!entry) throw new Error("Lançamento diário não encontrado.");
+      showStaffScheduleModal(entry);
+      editIdInModal(id);
+    } else if (action === "delete-staff-schedule") {
+      const entry = state.staffSchedules.find((item) => item.id === id);
+      if (entry && confirmAction(`Excluir o lançamento de ${entry.staffName} em ${entry.date}?`)) {
+        state.staffSchedules = state.staffSchedules.filter((item) => item.id !== id);
+        persist();
+        renderLibrary();
+        notify("Lançamento diário excluído.");
+      }
+    } else if (action === "apply-staff-week") {
+      applyStaffWeek();
+    } else if (action === "close-staff-week") {
+      closeStaffWeek();
+    } else if (action === "print-staff-payment") {
+      const from = state.settings.staffWeekFrom || currentWeekRange().from;
+      const to = state.settings.staffWeekTo || currentWeekRange().to;
+      const week = (state.closedStaffWeeks || []).find((item) => item.from === from && item.to === to);
+      if (!week) throw new Error("Esta semana não possui fechamento registrado.");
+      printStaffPayment(week);
     } else if (action === "edit-finance-item") {
       showFinanceItemModal(state.financeItems.find((item) => item.id === id));
       editIdInModal(id);
@@ -1788,6 +3538,8 @@ function handleAction(button) {
       moveProgramBlock(button);
     } else if (action === "print-individual") {
       printIndividualVisit(state.visits.find((item) => item.id === id));
+    } else if (action === "print-unit-visits") {
+      printUnitVisitHistory(button.dataset.printUnit);
     } else if (action === "close-modal") {
       closeModal();
     } else if (action === "close-report") {
@@ -1803,6 +3555,8 @@ function handleAction(button) {
       renderAgenda();
     } else if (action === "save-settings") {
       saveSettings();
+    } else if (action === "save-vehicle-operating-costs") {
+      saveVehicleOperatingCosts();
     } else if (action === "save-schedule") {
       saveSchedule();
     } else if (action === "print") {
@@ -1891,7 +3645,12 @@ function setupEvents() {
   });
   document.addEventListener("change", (event) => {
     if (event.target.closest("form")) scheduleFormImport();
+    if (event.target.id === "dairy-month") renderDairy();
     if (event.target.id === "visits-status" || event.target.id === "maintenance-status") renderPage(activePage);
+    if (event.target.id === "field-finance-category-filter") {
+      financeCategoryFilter = event.target.value;
+      renderFinance();
+    }
     if (event.target.id === "report-area") {
       reportArea = event.target.value;
       renderReports();
@@ -1903,26 +3662,23 @@ function setupEvents() {
     if (event.target.id === "document-upload" && event.target.files?.[0]) {
       const file = event.target.files[0];
       const extension = file.name.split(".").pop()?.toLowerCase();
-      if (!["pdf", "doc", "docx"].includes(extension)) {
-        notify("Selecione um arquivo PDF ou Word (.pdf, .doc ou .docx).", true);
+      if (!["pdf", "doc", "docx", "xls", "xlsx", "csv"].includes(extension)) {
+        notify("Selecione PDF, Word ou planilha Excel (.pdf, .doc, .docx, .xls, .xlsx ou .csv).", true);
         event.target.value = "";
         return;
       }
       const reader = new FileReader();
       reader.onload = () => {
-        state.documents.unshift({
+        pendingDocumentUpload = {
           id: uid(),
           name: file.name,
           size: file.size,
           type: extension,
           dataUrl: String(reader.result || ""),
           addedAt: new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date()),
-        });
-        if (!persist()) state.documents.shift();
-        else {
-          renderDashboard();
-          notify("Documento inserido com sucesso.");
-        }
+        };
+        renderDashboard();
+        notify("Arquivo selecionado. Clique em Salvar documento.");
       };
       reader.onerror = () => notify("Não foi possível ler o documento selecionado.", true);
       reader.readAsDataURL(file);
@@ -1980,10 +3736,42 @@ async function loadSharedState() {
 
   const localRaw = storageAvailable ? localStorage.getItem(STORAGE_KEY) : null;
   if (centralized) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(centralized));
-    return readState(JSON.stringify(centralized));
+    let localDocuments = [];
+    let localFiscalNotes = [];
+    try {
+      const localState = JSON.parse(localRaw);
+      localDocuments = localState?.documents ?? [];
+      localFiscalNotes = localState?.fiscalNotes ?? [];
+    } catch {}
+    const centralizedDocuments = Array.isArray(centralized.documents) ? centralized.documents : [];
+    const centralizedFiscalNotes = Array.isArray(centralized.fiscalNotes) ? centralized.fiscalNotes : [];
+    const knownDocumentIds = new Set(centralizedDocuments.map((document) => document.id));
+    const knownFiscalNoteIds = new Set(centralizedFiscalNotes.map((note) => note.id));
+    const mergedDocuments = [
+      ...centralizedDocuments,
+      ...localDocuments.filter((document) => !knownDocumentIds.has(document.id)),
+    ];
+    const mergedFiscalNotes = [
+      ...centralizedFiscalNotes,
+      ...localFiscalNotes.filter((note) => !knownFiscalNoteIds.has(note.id)),
+    ];
+    const merged = { ...centralized, documents: mergedDocuments, fiscalNotes: mergedFiscalNotes };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    if (mergedDocuments.length !== centralizedDocuments.length || mergedFiscalNotes.length !== centralizedFiscalNotes.length) {
+      fetch("/api/data", {
+        method: "POST",
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        body: JSON.stringify(merged),
+      }).then((response) => updateStorageStatus(response.ok)).catch(() => updateStorageStatus(false));
+    }
+    const hydratedDocuments = await loadDocumentFiles(merged.documents ?? []);
+    const hydratedFiscalNotes = await loadDocumentFiles(merged.fiscalNotes ?? []);
+    return readState(JSON.stringify({ ...merged, documents: hydratedDocuments, fiscalNotes: hydratedFiscalNotes }));
   }
-  const loaded = readState(localRaw);
+  const localState = readState(localRaw);
+  localState.documents = await loadDocumentFiles(localState.documents ?? []);
+  localState.fiscalNotes = await loadDocumentFiles(localState.fiscalNotes ?? []);
+  const loaded = localState;
   await fetch("/api/data", {
     method: "PUT",
     headers: { "Content-Type": "application/json; charset=utf-8" },

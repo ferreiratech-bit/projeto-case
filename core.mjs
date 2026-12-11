@@ -1,5 +1,304 @@
-export const MAX_VISITORS = 40;
 export const VISIT_DURATION_MINUTES = 240;
+
+export function staffShiftValue(role, shift) {
+  if (shift !== "integral" && shift !== "meio-turno" && shift !== "meio-turno-manha") return null;
+  const isDriver = String(role || "").toLocaleLowerCase("pt-BR").includes("motorista");
+  if (isDriver) return shift === "integral" ? 220 : 110;
+  return shift === "integral" ? 150 : 75;
+}
+
+export function staffScheduleTotal(entries, fromDate, toDate) {
+  return entries
+    .filter((entry) => entry.date >= fromDate && entry.date <= toDate)
+    .reduce((sum, entry) => sum + Number(entry.value || 0), 0);
+}
+
+export function staffScheduleTotalsByPerson(entries, fromDate, toDate) {
+  const totals = new Map();
+  for (const entry of entries) {
+    if (entry.date < fromDate || entry.date > toDate) continue;
+    const key = entry.staffId || entry.staffName;
+    if (!totals.has(key)) {
+      totals.set(key, {
+        staffId: entry.staffId,
+        staffName: entry.staffName,
+        value: 0,
+        days: 0,
+      });
+    }
+    const total = totals.get(key);
+    total.value += Number(entry.value || 0);
+    total.days += 1;
+  }
+  return [...totals.values()].sort((a, b) => a.staffName.localeCompare(b.staffName, "pt-BR"));
+}
+
+export function refreshClosedStaffWeeks(closedWeeks, entries) {
+  return closedWeeks.map((week) => ({
+    ...week,
+    total: staffScheduleTotal(entries, week.from, week.to),
+    payments: staffScheduleTotalsByPerson(entries, week.from, week.to).map((person) => ({
+      staffId: person.staffId,
+      staffName: person.staffName,
+      days: person.days,
+      value: person.value,
+    })),
+  }));
+}
+
+export function summarizeUtilityCosts(estimate) {
+  const students = Number(estimate.students);
+  if (!Number.isFinite(students) || students <= 0) {
+    throw new RangeError("Informe uma quantidade válida de alunos maior que zero.");
+  }
+  const rows = [
+    {
+      label: "Energia elétrica",
+      ...estimate.energy,
+      consumption: estimate.energy?.consumption ?? estimate.energy?.consumptionMax ?? estimate.energy?.consumptionMin ?? 0,
+      cost: estimate.energy?.cost ?? estimate.energy?.costMax ?? estimate.energy?.costMin ?? 0,
+    },
+    {
+      label: "Água potável",
+      ...estimate.water,
+      consumption: estimate.water?.consumption ?? estimate.water?.consumptionMax ?? estimate.water?.consumptionMin ?? 0,
+      cost: estimate.water?.cost ?? estimate.water?.costMax ?? estimate.water?.costMin ?? 0,
+    },
+    {
+      label: "Taxa de esgoto",
+      consumption: 0,
+      consumptionMin: 0,
+      consumptionMax: 0,
+      unit: "m³",
+      ...estimate.sewage,
+      cost: estimate.sewage?.cost ?? estimate.sewage?.costMax ?? estimate.sewage?.costMin ?? 0,
+    },
+  ];
+  for (const row of rows) {
+    const values = [row.consumption, row.cost].map(Number);
+    if (values.some((value) => !Number.isFinite(value) || value < 0)) {
+      throw new RangeError(`Informe um valor válido para ${row.label.toLocaleLowerCase("pt-BR")}.`);
+    }
+    [row.consumption, row.cost] = values;
+    row.consumptionMin = row.consumption;
+    row.consumptionMax = row.consumption;
+    row.costMin = row.cost;
+    row.costMax = row.cost;
+  }
+  const total = rows.reduce((sum, row) => sum + row.cost, 0);
+  return {
+    rows,
+    total,
+    totalMin: total,
+    totalMax: total,
+    perStudent: total / students,
+    perStudentMin: total / students,
+    perStudentMax: total / students,
+  };
+}
+
+export function summarizeExpenses(financeItems, closedStaffWeeks, vehicleOperatingTotal = 0, utilityEstimates = []) {
+  const closedWeeks = closedStaffWeeks
+    .filter((week) => week.from && week.to)
+    .sort((a, b) => a.from.localeCompare(b.from));
+  const paymentTotal = closedWeeks.reduce((sum, week) => {
+    const paymentsTotal = (week.payments || []).reduce((paymentSum, payment) => paymentSum + Number(payment.value || 0), 0);
+    return sum + Number(week.total ?? paymentsTotal);
+  }, 0);
+  const financeTotal = financeItems.reduce(
+    (sum, item) => sum + Number(item.quantity ?? item.perStudent ?? 0) * Number(item.unitCost || 0),
+    0,
+  );
+  const summarizedUtilityEstimates = utilityEstimates.map((estimate) => ({
+    ...estimate,
+    summary: summarizeUtilityCosts(estimate),
+  }));
+  const utilityCosts = summarizedUtilityEstimates.reduce((totals, estimate) => {
+    totals.energyMin += estimate.summary.rows[0].costMin;
+    totals.energyMax += estimate.summary.rows[0].costMax;
+    totals.waterMin += estimate.summary.rows[1].costMin;
+    totals.waterMax += estimate.summary.rows[1].costMax;
+    totals.sewageMin += estimate.summary.rows[2].costMin;
+    totals.sewageMax += estimate.summary.rows[2].costMax;
+    return totals;
+  }, { energyMin: 0, energyMax: 0, waterMin: 0, waterMax: 0, sewageMin: 0, sewageMax: 0 });
+  const waterAndSewageMin = utilityCosts.waterMin + utilityCosts.sewageMin;
+  const waterAndSewageMax = utilityCosts.waterMax + utilityCosts.sewageMax;
+  const utilityEstimateMin = utilityCosts.energyMin + utilityCosts.waterMin + utilityCosts.sewageMin;
+  const utilityEstimateMax = utilityCosts.energyMax + utilityCosts.waterMax + utilityCosts.sewageMax;
+  const totalMin = paymentTotal + financeTotal + Number(vehicleOperatingTotal || 0) + utilityEstimateMin;
+  const totalMax = paymentTotal + financeTotal + Number(vehicleOperatingTotal || 0) + utilityEstimateMax;
+  return {
+    closedWeeks,
+    financeItems,
+    utilityEstimates: summarizedUtilityEstimates,
+    paymentTotal,
+    financeTotal,
+    vehicleOperatingTotal: Number(vehicleOperatingTotal || 0),
+    utilityCosts,
+    waterAndSewageMin,
+    waterAndSewageMax,
+    utilityEstimateMin,
+    utilityEstimateMax,
+    totalMin,
+    totalMax,
+    total: totalMin,
+  };
+}
+
+export function calculateVehicleOperatingCosts(visits, schools, vehicles, parameters, spreadsheetTrips = SPREADSHEET_VEHICLE_TRIPS) {
+  const dieselPricePerLiter = Number(parameters.dieselPricePerLiter);
+  const kilometersPerLiter = Number(parameters.kilometersPerLiter);
+  const tireCostPerKm = Number(parameters.tireCostPerKm);
+  const oilAndFiltersCostPerKm = Number(parameters.oilAndFiltersCostPerKm);
+  const mechanicalMaintenanceCostPerKm = Number(parameters.mechanicalMaintenanceCostPerKm);
+  const nonFuelCostPerKm = tireCostPerKm + oilAndFiltersCostPerKm + mechanicalMaintenanceCostPerKm;
+
+  if (!Number.isFinite(dieselPricePerLiter) || dieselPricePerLiter < 0
+    || !Number.isFinite(kilometersPerLiter) || kilometersPerLiter <= 0
+    || ![tireCostPerKm, oilAndFiltersCostPerKm, mechanicalMaintenanceCostPerKm].every((cost) => Number.isFinite(cost) && cost >= 0)) {
+    throw new RangeError("Informe parâmetros válidos para calcular o custo dos veículos.");
+  }
+
+  const lines = visits
+    .filter((visit) => visit.status === "concluída" && Array.isArray(visit.vehicleIds) && visit.vehicleIds.length)
+    .map((visit) => {
+      const selectedVehicleIds = new Set(visit.vehicleIds);
+      const assignedVehicles = vehicles.filter((vehicle) => selectedVehicleIds.has(vehicle.id));
+      const assignedCounts = new Map(assignedVehicles.map((vehicle) => {
+        const available = Number(vehicle.quantity || 1);
+        const count = Number(visit.vehicleCounts?.[vehicle.id] ?? available);
+        if (!Number.isInteger(count) || count < 1 || count > available) {
+          throw new RangeError(`A quantidade de ${vehicle.name} na visita precisa estar entre 1 e ${available}.`);
+        }
+        return [vehicle.id, count];
+      }));
+      const vehicleCount = [...assignedCounts.values()].reduce((sum, count) => sum + count, 0);
+      const school = schools.find((item) => item.id === visit.schoolId)
+        || schools.find((item) => item.name === visit.schoolName);
+      const distance = visit.site === "Case Ilha Verde"
+        ? Number(school?.distanceIlha || 0)
+        : visit.site === "Case Viver" || !visit.site
+          ? Number(school?.distanceViver || 0)
+          : 0;
+      const hasDistance = Number.isFinite(distance) && distance > 0;
+      const kilometers = hasDistance ? distance * 2 * vehicleCount : 0;
+      const fuelLiters = kilometersPerLiter ? kilometers / kilometersPerLiter : 0;
+      const fuelCost = fuelLiters * dieselPricePerLiter;
+      const maintenanceCost = kilometers * nonFuelCostPerKm;
+      const totalCost = fuelCost + maintenanceCost;
+
+      return {
+        date: visit.date,
+        schoolName: visit.schoolName || school?.name || "Escola não identificada",
+        groupName: visit.title || "Turma não informada",
+        source: "Visita cadastrada",
+        students: Number(visit.students || 0),
+        vehicleNames: assignedVehicles.map((vehicle) => {
+          const count = assignedCounts.get(vehicle.id);
+          return `${vehicle.name}${count > 1 ? ` × ${count}` : ""}`;
+        }).join(", "),
+        vehicleCount,
+        oneWayDistance: hasDistance ? distance : null,
+        kilometers,
+        fuelLiters,
+        fuelCost,
+        maintenanceCost,
+        totalCost,
+        costPerStudent: visit.students ? totalCost / Number(visit.students) : 0,
+        hasDistance,
+      };
+    })
+    .filter((line) => line.vehicleCount > 0);
+  const spreadsheetLines = spreadsheetTrips.map((trip) => {
+    const distance = Number(trip.oneWayDistance);
+    const movements = Number(trip.movements);
+    const students = Number(trip.students);
+    const kilometers = distance * movements;
+    const fuelLiters = kilometers / kilometersPerLiter;
+    const fuelCost = fuelLiters * dieselPricePerLiter;
+    const maintenanceCost = kilometers * nonFuelCostPerKm;
+    const totalCost = fuelCost + maintenanceCost;
+
+    return {
+      date: trip.date,
+      schoolName: trip.schoolName,
+      groupName: trip.category,
+      source: "Planilha · novembro/2026",
+      students,
+      vehicleNames: "Ônibus · veículo não especificado",
+      vehicleCount: 1,
+      oneWayDistance: distance,
+      kilometers,
+      fuelLiters,
+      fuelCost,
+      maintenanceCost,
+      totalCost,
+      costPerStudent: students ? totalCost / students : 0,
+      hasDistance: true,
+    };
+  });
+  const allLines = [...spreadsheetLines, ...lines].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const pricedLines = allLines.filter((line) => line.hasDistance);
+  const totalKm = pricedLines.reduce((sum, line) => sum + line.kilometers, 0);
+  const totalStudents = pricedLines.reduce((sum, line) => sum + line.students, 0);
+  const fuelLiters = pricedLines.reduce((sum, line) => sum + line.fuelLiters, 0);
+  const fuelCost = pricedLines.reduce((sum, line) => sum + line.fuelCost, 0);
+  const maintenanceCost = pricedLines.reduce((sum, line) => sum + line.maintenanceCost, 0);
+  const totalCost = fuelCost + maintenanceCost;
+  const schoolsByName = new Map();
+
+  for (const line of pricedLines) {
+    if (!schoolsByName.has(line.schoolName)) {
+      schoolsByName.set(line.schoolName, { schoolName: line.schoolName, trips: 0, students: 0, kilometers: 0, totalCost: 0 });
+    }
+    const schoolSummary = schoolsByName.get(line.schoolName);
+    schoolSummary.trips += 1;
+    schoolSummary.students += line.students;
+    schoolSummary.kilometers += line.kilometers;
+    schoolSummary.totalCost += line.totalCost;
+  }
+
+  const bySchool = [...schoolsByName.values()]
+    .map((school) => ({ ...school, costPerStudent: school.students ? school.totalCost / school.students : 0 }))
+    .sort((a, b) => a.schoolName.localeCompare(b.schoolName, "pt-BR"));
+
+  return {
+    lines: allLines,
+    bySchool,
+    trips: allLines.length,
+    missingDistance: allLines.filter((line) => !line.hasDistance).length,
+    totalKm,
+    totalStudents,
+    fuelLiters,
+    fuelCost,
+    maintenanceCost,
+    totalCost,
+    costPerStudent: totalStudents ? totalCost / totalStudents : 0,
+    costPerKm: dieselPricePerLiter / kilometersPerLiter + nonFuelCostPerKm,
+  };
+}
+
+export const SPREADSHEET_VEHICLE_TRIPS = [
+  { date: "2026-11-10", schoolName: "Viamópolis", category: "Regular", students: 61, oneWayDistance: 2.8, movements: 2 },
+  { date: "2026-11-11", schoolName: "Viamópolis", category: "Regular", students: 59, oneWayDistance: 2.8, movements: 2 },
+  { date: "2026-11-12", schoolName: "Santa Isabel", category: "Formandos 9º Ano", students: 72, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-12", schoolName: "Viamópolis", category: "Regular", students: 55, oneWayDistance: 2.8, movements: 2 },
+  { date: "2026-11-13", schoolName: "Santa Isabel", category: "Formandos Ens. Médio", students: 55, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-13", schoolName: "Viamópolis", category: "Regular", students: 59, oneWayDistance: 2.8, movements: 2 },
+  { date: "2026-11-16", schoolName: "Viamópolis", category: "Regular", students: 55, oneWayDistance: 2.8, movements: 2 },
+  { date: "2026-11-16", schoolName: "Santa Isabel", category: "Formandos 9º Ano", students: 24, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-17", schoolName: "Viamópolis", category: "Regular", students: 53, oneWayDistance: 2.8, movements: 2 },
+  { date: "2026-11-17", schoolName: "Santa Isabel", category: "Regular", students: 67, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-18", schoolName: "Santa Isabel", category: "Regular (Manhã/Sup.)", students: 59, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-18", schoolName: "Santa Isabel", category: "Regular (Tarde/Inf.)", students: 74, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-19", schoolName: "Santa Isabel", category: "Regular (Manhã/Sup.)", students: 75, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-19", schoolName: "Santa Isabel", category: "Regular (Tarde/Inf.)", students: 100, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-24", schoolName: "Viamópolis", category: "Formandos 9º Ano", students: 45, oneWayDistance: 2.8, movements: 2 },
+  { date: "2026-11-24", schoolName: "Santa Isabel", category: "Regular", students: 88, oneWayDistance: 7.8, movements: 2 },
+  { date: "2026-11-25", schoolName: "Viamópolis", category: "Formandos Ens. Médio", students: 39, oneWayDistance: 2.8, movements: 2 },
+  { date: "2026-11-25", schoolName: "Santa Isabel", category: "Regular", students: 57, oneWayDistance: 7.8, movements: 2 },
+].map((trip) => Object.freeze(trip));
 
 export const DEFAULT_SCHEDULE = [
   { id: "acolhida", label: "Acolhida e orientações", minutes: 15, kind: "shared" },
@@ -126,6 +425,62 @@ export const DEFAULT_PROGRAMS = [
       { id: "medio-encerramento", label: "Organização e encerramento", minutes: 10, kind: "shared" },
     ],
   },
+  {
+    id: "formandos-9o-ano",
+    name: "Formandos · 9º Ano",
+    stage: "Formandos",
+    age: "9º Ano",
+    site: "Case Viver",
+    durationMinutes: VISIT_DURATION_MINUTES,
+    objective: "Cuidar e educar; reforçar o cuidado com o solo, a água e o ambiente.",
+    introduction: "Roteiro de formatura do 9º Ano com trilha, atividades ambientais e recreação.",
+    activities: [
+      "Acolhida, organização de pertences, banheiro e água.",
+      "Trilha longa acompanhada pela equipe com observação de plantas, insetos, aves e mamíferos quando possível.",
+      "Paradas no lago, no mirante da sanga e na ponte de madeira.",
+      "Conversa sobre ecossistema, solo, água, clima e redução de resíduos.",
+      "Registro das percepções e atividades educativas na área da figueira.",
+      "Lanche e recreação nos espaços previstos.",
+    ],
+    schedule: [
+      { id: "form9-chegada", label: "Chegada, pertences, banheiro e água", minutes: 10, kind: "shared" },
+      { id: "form9-orientacao", label: "Acolhida e orientações de segurança", minutes: 10, kind: "shared" },
+      { id: "form9-trilha", label: "Trilha longa e observação ambiental", minutes: 40, kind: "program" },
+      { id: "form9-conversa", label: "Água, solo, clima, ecossistema e resíduos", minutes: 40, kind: "program" },
+      { id: "form9-registro", label: "Registro e atividade educativa", minutes: 25, kind: "program" },
+      { id: "form9-lanche", label: "Lanche e hidratação", minutes: 20, kind: "shared" },
+      { id: "form9-recreacao", label: "Brincadeiras e espaços disponíveis", minutes: 75, kind: "program" },
+      { id: "form9-encerramento", label: "Organização e encerramento", minutes: 20, kind: "shared" },
+    ],
+  },
+  {
+    id: "formandos-ensino-medio",
+    name: "Formandos · Ensino Médio",
+    stage: "Formandos",
+    age: "Ensino Médio",
+    site: "Case Ilha Verde",
+    durationMinutes: VISIT_DURATION_MINUTES,
+    objective: "Cuidar, educar e celebrar a formação com experiências ambientais e produtivas.",
+    introduction: "Roteiro de formatura do Ensino Médio pelos espaços ambientais e produtivos do complexo.",
+    activities: [
+      "Recepção, organização de pertences, banheiro e água.",
+      "Introdução à produção de oliveiras e à ciclagem de nutrientes no solo.",
+      "Visita ao Case Agro, ao biodigestor e às leiras de adubo.",
+      "Passagem pela usina fotovoltaica e pela fábrica de água, conforme liberação da equipe.",
+      "Atividade de reflexão sobre preservação ambiental e encerramento coletivo.",
+      "Lanche e atividades recreativas nos espaços disponíveis.",
+    ],
+    schedule: [
+      { id: "formmedio-chegada", label: "Recepção, pertences, banheiro e água", minutes: 10, kind: "shared" },
+      { id: "formmedio-oliveiras", label: "Oliveiras e ciclagem de nutrientes", minutes: 25, kind: "program" },
+      { id: "formmedio-agro", label: "Case Agro: animais, biodigestor e adubo", minutes: 45, kind: "program" },
+      { id: "formmedio-energia-agua", label: "Usina fotovoltaica e fábrica de água", minutes: 45, kind: "program" },
+      { id: "formmedio-reflexao", label: "Reflexão e encerramento coletivo", minutes: 30, kind: "program" },
+      { id: "formmedio-lanche", label: "Lanche e hidratação", minutes: 20, kind: "shared" },
+      { id: "formmedio-recreacao", label: "Atividades recreativas disponíveis", minutes: 55, kind: "program" },
+      { id: "formmedio-encerramento", label: "Organização e encerramento", minutes: 10, kind: "shared" },
+    ],
+  },
 ];
 
 export function parseDate(date) {
@@ -166,8 +521,8 @@ export function formatCurrency(amount) {
 
 export function studentSplit(total) {
   const count = Number(total);
-  if (!Number.isInteger(count) || count < 1 || count > MAX_VISITORS) {
-    throw new RangeError(`A visitação deve ter entre 1 e ${MAX_VISITORS} alunos.`);
+  if (!Number.isSafeInteger(count) || count < 1) {
+    throw new RangeError("A visitação deve ter um número inteiro positivo de alunos.");
   }
   return [Math.ceil(count / 2), Math.floor(count / 2)];
 }
@@ -236,7 +591,12 @@ export function estimateVisitCosts(visits, items, fromDate = todayKey()) {
     .filter((visit) => visit.status !== "cancelada" && visit.date >= fromDate);
   const children = upcoming
     .reduce((sum, visit) => sum + Number(visit.students || 0), 0);
-  const lines = items.map((item) => {
+  const lines = items.filter((item) => item.category !== "Limpeza e higiene").map((item) => {
+    if (item.quantity !== undefined && item.quantity !== null && item.quantity !== "") {
+      const quantity = Number(item.quantity || 0);
+      const subtotal = quantity * Number(item.unitCost || 0);
+      return { ...item, quantity, subtotal };
+    }
     const applicableVisits = !item.site || item.site === "Complexo (geral)"
       ? upcoming
       : upcoming.filter((visit) => visit.site === item.site);
