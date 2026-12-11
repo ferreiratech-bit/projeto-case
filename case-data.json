@@ -1,4 +1,6 @@
 {
+  "fields": {},
+  "formData": {},
   "version": 2,
   "seedRevision": 1,
   "visits": [
@@ -3636,15 +3638,81 @@
       }
     }
   ],
-  "fiscalNotes": [],
-  "documents": [
+  "fiscalNotes": [
     {
-      "id": "deff907e-090b-4bdb-b107-b9eaab52126f",
-      "name": "consumo_energia_agua_alunos.xlsx",
-      "size": 11602,
-      "type": "xlsx",
-      "addedAt": "01/12/2026"
+      "id": "1b0ac88b-a827-4eb6-bfa8-23ee65174bf0",
+      "supplier": "Focatto Distribuidora de Alimentos Ltda",
+      "invoiceNumber": "001.277.369",
+      "date": "2026-11-12",
+      "amount": 2.47,
+      "financeItemId": "",
+      "financeDescription": "",
+      "name": "WhatsApp Image 2026-12-11 at 07.29.12.jpeg",
+      "size": 200475,
+      "type": "image"
     },
+    {
+      "id": "9899891b-6286-4ea2-b13c-f3b29f16041b",
+      "supplier": "Cpmpanhia Zaffari",
+      "invoiceNumber": "456",
+      "date": "2026-11-07",
+      "amount": 677.54,
+      "financeItemId": "",
+      "financeDescription": "",
+      "name": "WhatsApp Image 2026-12-11 at 07.27.47 (1).jpeg",
+      "size": 210978,
+      "type": "image"
+    },
+    {
+      "id": "98b4f9cd-b74b-4546-87a7-7893dbff464e",
+      "supplier": "Companhia Zaffari",
+      "invoiceNumber": "64705",
+      "date": "2026-11-10",
+      "amount": 297.3,
+      "financeItemId": "",
+      "financeDescription": "",
+      "name": "WhatsApp Image 2026-12-11 at 07.27.47.jpeg",
+      "size": 210978,
+      "type": "image"
+    },
+    {
+      "id": "304c7971-0e8c-4e18-9564-0e50038ce1c4",
+      "supplier": "Companhia Zaffari",
+      "invoiceNumber": "68332",
+      "date": "2026-11-16",
+      "amount": 139.54,
+      "financeItemId": "",
+      "financeDescription": "",
+      "name": "WhatsApp Image 2026-12-11 at 07.27.30.jpeg",
+      "size": 186515,
+      "type": "image"
+    },
+    {
+      "id": "f73075fb-6608-49ee-b4b6-5ca890d07872",
+      "supplier": "Companhia Zaffari",
+      "invoiceNumber": "67262",
+      "date": "2026-11-23",
+      "amount": 127.99,
+      "financeItemId": "",
+      "financeDescription": "",
+      "name": "WhatsApp Image 2026-12-11 at 07.27.16 (1).jpeg",
+      "size": 190889,
+      "type": "image"
+    },
+    {
+      "id": "9b6c3a46-f949-4218-b93c-e694cd919f38",
+      "supplier": "Companhia Zafarri",
+      "invoiceNumber": "64708",
+      "date": "2026-11-10",
+      "amount": 78.96,
+      "financeItemId": "",
+      "financeDescription": "",
+      "name": "WhatsApp Image 2026-12-11 at 07.27.02 (1).jpeg",
+      "size": 177296,
+      "type": "image"
+    }
+  ],
+  "documents": [
     {
       "id": "12e43127-49ff-4036-a68d-d7c030c5a053",
       "name": "Explicacao-Projeto-CASE.pdf",
@@ -3784,21 +3852,5 @@
       "oilAndFiltersCostPerKm": 0.09,
       "mechanicalMaintenanceCostPerKm": 1
     }
-  },
-  "fields": {
-    "supplier": "Companhia Zaffari",
-    "invoiceNumber": "64708",
-    "date": "2026-12-11",
-    "amount": "78.96",
-    "financeItemId": "",
-    "invoiceFile": ""
-  },
-  "formData": {
-    "supplier": "Companhia Zaffari",
-    "invoiceNumber": "64708",
-    "date": "2026-12-11",
-    "amount": "78.96",
-    "financeItemId": "",
-    "invoiceFile": ""
   }
 }
