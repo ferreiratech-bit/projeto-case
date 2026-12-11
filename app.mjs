@@ -3734,6 +3734,16 @@ async function loadSharedState() {
     console.warn("Usando cópia local porque o servidor não respondeu:", error);
   }
 
+  if (!centralized) {
+    try {
+      const response = await fetch("./case-data.json", { cache: "no-store" });
+      if (!response.ok) throw new Error(`arquivo estático retornou ${response.status}`);
+      centralized = await response.json();
+    } catch (error) {
+      console.warn("Não foi possível carregar o arquivo estático de dados:", error);
+    }
+  }
+
   const localRaw = storageAvailable ? localStorage.getItem(STORAGE_KEY) : null;
   if (centralized) {
     let localDocuments = [];
