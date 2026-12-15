@@ -814,6 +814,18 @@ h1 { margin-bottom: 5px; color: var(--ink); font-size: clamp(24px, 3vw, 29px); f
   body.individual-print .print-document { display: block !important; color: #172f27; font-family: "DM Sans", "Segoe UI", sans-serif; font-size: 10px; }
   body.history-print .app-shell { display: none !important; }
   body.history-print .print-document { display: block !important; color: #172f27; font-family: "DM Sans", "Segoe UI", sans-serif; font-size: 10px; }
+  body.closure-print .app-shell { display: none !important; }
+  body.closure-print .print-document { display: block !important; color: #172f27; font-family: "DM Sans", "Segoe UI", sans-serif; font-size: 10px; }
+  body.closure-print .print-cover { max-width: 100%; }
+  body.closure-print .print-kicker { color: #50805e; font-size: 9px; font-weight: 700; letter-spacing: 1.4px; }
+  body.closure-print h1 { margin: 7px 0 4px; font-size: 22px; }
+  body.closure-print p { margin: 0 0 12px; color: #64736b; }
+  body.closure-print .print-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 9px 0 15px; padding: 10px; border: 1px solid #e3ebe2; border-radius: 6px; }
+  body.closure-print .print-facts span { display: grid; gap: 3px; }
+  body.closure-print .print-facts strong { color: #748178; font-size: 8px; text-transform: uppercase; }
+  body.closure-print .unit-cost-closing-preview { padding: 0; }
+  body.closure-print .unit-cost-closing-metrics { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  body.closure-print .unit-cost-closing-metrics span { min-height: 72px; }
   body.history-print .print-cover { max-width: 100%; }
   body.history-print .print-kicker { color: #50805e; font-size: 9px; font-weight: 700; letter-spacing: 1.4px; }
   body.history-print h1 { margin: 7px 0 4px; font-size: 22px; }

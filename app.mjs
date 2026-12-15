@@ -737,7 +737,7 @@ function unitCostClosurePreviewMarkup(unitCost, payers, ticketValue) {
       <span><strong>${escapeHtml(formatCurrency(result.revenue))}</strong>Montante arrecadado</span>
       <span class="${balanceClass}"><strong>${escapeHtml(formatCurrency(Math.abs(result.balance)))}</strong>${result.balance >= 0 ? "Saldo acima do custo" : "Déficit em relação ao custo"}</span>
       <span><strong>${result.coverage === null ? "Não calculável" : `${result.coverage.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}</strong>Cobertura do custo</span>
-      <span><strong>${result.costPerPayer === null ? "Não calculável" : escapeHtml(formatCurrency(result.costPerPayer))}</strong>Custo por pagante</span>
+      <span><strong>${result.costPerPayer === null ? "Não calculável" : escapeHtml(formatCurrency(result.costPerPayer))}</strong>Custo por visitante</span>
     </div>`;
 }
 
@@ -752,8 +752,8 @@ function updateUnitCostClosurePreview() {
 function saveUnitCostClosure(unitName) {
   const payers = Number($("#unit-cost-payers")?.value);
   const ticketValue = parseCurrency($("#unit-cost-ticket")?.value);
-  if (!Number.isInteger(payers) || payers <= 0) throw new Error("Informe uma quantidade inteira de pagantes maior que zero.");
-  if (!Number.isFinite(ticketValue) || ticketValue < 0) throw new Error("Informe um valor por pagante válido.");
+  if (!Number.isInteger(payers) || payers <= 0) throw new Error("Informe uma quantidade inteira de visitantes pagantes maior que zero.");
+  if (!Number.isFinite(ticketValue) || ticketValue < 0) throw new Error("Informe um valor por visitante válido.");
 
   state.unitCostClosures = state.unitCostClosures ?? {};
   state.unitCostClosures[unitName] = {
@@ -773,6 +773,39 @@ function deleteUnitCostClosure(unitName) {
   persist();
   renderPage(activePage);
   notify("Fechamento do custeio excluído.");
+}
+
+function printUnitCostClosure(unitName) {
+  const unit = CASE_UNITS.find((entry) => entry.name === unitName);
+  if (!unit) throw new Error("Unidade do complexo não encontrada.");
+  const payers = Number($("#unit-cost-payers")?.value);
+  const ticketValue = parseCurrency($("#unit-cost-ticket")?.value);
+  const unitCost = Number($("#unit-cost-payers")?.dataset.cost);
+  if (!Number.isInteger(payers) || payers <= 0) throw new Error("Informe uma quantidade inteira de visitantes pagantes maior que zero.");
+  if (!Number.isFinite(ticketValue) || ticketValue < 0) throw new Error("Informe um valor por visitante válido.");
+  if (!Number.isFinite(unitCost) || unitCost < 0) throw new Error("O custo atual da unidade não está disponível para impressão.");
+
+  $("#print-document").innerHTML = `
+    <div class="print-cover">
+      <div class="print-kicker">CASE VIVER · FECHAMENTO DO CUSTEIO</div>
+      <h1>Comparativo entre custo e arrecadação</h1>
+      <p>${escapeHtml(unit.name)} · Emitido em ${escapeHtml(formatDate(todayKey(), { day: "numeric", month: "long", year: "numeric" }))}</p>
+      <div class="print-facts">
+        <span><strong>Visitantes pagantes</strong>${payers}</span>
+        <span><strong>Valor por visitante</strong>${escapeHtml(formatCurrency(ticketValue))}</span>
+        <span><strong>Custo atual da unidade</strong>${escapeHtml(formatCurrency(unitCost))}</span>
+      </div>
+      <div class="unit-cost-closing-preview">${unitCostClosurePreviewMarkup(unitCost, payers, ticketValue)}</div>
+    </div>`;
+  const cleanup = () => {
+    document.body.classList.remove("closure-print");
+    $("#print-document").replaceChildren();
+    window.removeEventListener("afterprint", cleanup);
+  };
+  document.body.classList.add("closure-print");
+  window.addEventListener("afterprint", cleanup, { once: true });
+  window.print();
+  window.setTimeout(cleanup, 3000);
 }
 
 function renderCaseSpace() {
@@ -883,14 +916,15 @@ function renderCaseSpace() {
   const closurePanel = isAgroUnit
     ? ""
     : `<section class="unit-module-panel unit-cost-closing-panel">
-        <div class="unit-module-heading"><div><span class="unit-module-icon meal-icon">◉</span><div><h2>Fechamento do custeio</h2><p>Confronte o custo da unidade com os pagantes e o montante arrecadado.</p></div></div></div>
+        <div class="unit-module-heading"><div><span class="unit-module-icon meal-icon">◉</span><div><h2>Fechamento do custeio</h2><p>Confronte o custo da unidade com os visitantes pagantes e o montante arrecadado.</p></div></div></div>
         <div class="unit-cost-closing-fields">
-          <div class="form-group"><label for="unit-cost-payers">QUANTIDADE DE PAGANTES</label><input class="field-input" id="unit-cost-payers" type="number" min="1" step="1" value="${escapeAttribute(closurePayers)}" data-cost="${escapeAttribute(menuProjection)}"></div>
-          <div class="form-group"><label for="unit-cost-ticket">VALOR POR PAGANTE (R$)</label><input class="field-input" id="unit-cost-ticket" type="number" min="0" step="0.01" value="${escapeAttribute(closureTicket)}" data-cost="${escapeAttribute(menuProjection)}"></div>
+          <div class="form-group"><label for="unit-cost-payers">VISITANTES PAGANTES</label><input class="field-input" id="unit-cost-payers" type="number" min="1" step="1" value="${escapeAttribute(closurePayers)}" data-cost="${escapeAttribute(menuProjection)}"></div>
+          <div class="form-group"><label for="unit-cost-ticket">VALOR POR VISITANTE (R$)</label><input class="field-input" id="unit-cost-ticket" type="number" min="0" step="0.01" value="${escapeAttribute(closureTicket)}" data-cost="${escapeAttribute(menuProjection)}"></div>
         </div>
         <div class="unit-cost-closing-preview" id="unit-cost-closure-preview">${unitCostClosurePreviewMarkup(menuProjection, closurePayers, closureTicket)}</div>
         <div class="unit-cost-closing-actions">
-          <button class="button button-primary" data-action="save-unit-cost-closure" data-unit="${escapeAttribute(unit.name)}">Lançar fechamento</button>
+          <button class="button button-primary" data-action="save-unit-cost-closure" data-unit="${escapeAttribute(unit.name)}">${savedClosure ? "Salvar alterações" : "Lançar fechamento"}</button>
+          <button class="button button-outline" data-action="print-unit-cost-closure" data-unit="${escapeAttribute(unit.name)}">Imprimir comparativo</button>
           <button class="button button-outline delete" data-action="delete-unit-cost-closure" data-unit="${escapeAttribute(unit.name)}" ${savedClosure ? "" : "disabled"}>Excluir fechamento</button>
         </div>
       </section>`;
@@ -3549,6 +3583,8 @@ function handleAction(button) {
       saveUnitCostClosure(button.dataset.unit);
     } else if (action === "delete-unit-cost-closure") {
       deleteUnitCostClosure(button.dataset.unit);
+    } else if (action === "print-unit-cost-closure") {
+      printUnitCostClosure(button.dataset.unit);
     } else if (action === "open-dairy-module") {
       activeUnit = "Case Agro";
       go("dairy");
