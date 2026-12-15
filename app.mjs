@@ -22,7 +22,7 @@ import {
   summarizeUtilityCosts,
   todayKey,
   validateSchedule,
-} from "./core.mjs?v=20261215-1136";
+} from "./core.mjs?v=20261215-1145";
 import {
   DAIRY_COST_CENTERS,
   DAIRY_EXPENSE_CENTERS,
