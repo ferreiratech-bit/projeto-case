@@ -493,6 +493,19 @@ function visitClassification(visit) {
   return "outras";
 }
 
+function matchesReportVisitClassification(visit, classification) {
+  if (classification === "todos") return true;
+
+  const program = getProgram(visit);
+  const programText = `${program?.stage || ""} ${visit.title || ""} ${visit.programId || ""}`.toLocaleLowerCase("pt-BR");
+  const schoolName = `${visit.schoolName || getSchoolName(visit)}`.toLocaleLowerCase("pt-BR");
+
+  if (classification === "formandos") return programText.includes("formando");
+  if (classification === "santa-isabel") return schoolName.includes("santa isabel");
+  if (classification === "viamopolis") return schoolName.includes("viamopolis") || schoolName.includes("viamópolis");
+  return false;
+}
+
 function visitClassificationLabel(classification) {
   return {
     todos: "Todos",
@@ -1416,7 +1429,7 @@ function setReportData() {
     columns = ["Data", "Horário", "Escola", "Grupo", "Alunos", "Status", "Equipe", "Horas de equipe"];
     const visits = state.visits
       .filter((visit) => withinRange(visit.date))
-      .filter((visit) => reportVisitClassification === "todos" || visitClassification(visit) === reportVisitClassification)
+      .filter((visit) => matchesReportVisitClassification(visit, reportVisitClassification))
       .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
     rows = visits.map((visit) => [
       visit.date, visit.startTime, visit.schoolName || getSchoolName(visit), visit.title || "Visitação pedagógica",
