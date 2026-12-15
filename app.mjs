@@ -3786,6 +3786,12 @@ function updateMenuToggle() {
 
 function setupEvents() {
   document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (button) {
+      event.preventDefault();
+      handleAction(button);
+      return;
+    }
     const unitButton = event.target.closest("[data-unit]");
     if (unitButton) {
       activeUnit = unitButton.dataset.unit;
@@ -3797,11 +3803,6 @@ function setupEvents() {
       event.preventDefault();
       go(nav.dataset.nav);
       return;
-    }
-    const button = event.target.closest("[data-action]");
-    if (button) {
-      event.preventDefault();
-      handleAction(button);
     }
   });
   document.addEventListener("submit", (event) => {
