@@ -3869,9 +3869,13 @@ function showFatalError(error) {
 
 async function loadSharedState() {
   let centralized = null;
+  let serverAvailable = false;
   try {
     const response = await fetch("/api/data", { cache: "no-store" });
-    if (response.ok) centralized = await response.json();
+    if (response.ok) {
+      centralized = await response.json();
+      serverAvailable = true;
+    }
     else if (response.status !== 404) throw new Error(`servidor retornou ${response.status}`);
   } catch (error) {
     updateStorageStatus(false);
@@ -3889,6 +3893,12 @@ async function loadSharedState() {
   }
 
   const localRaw = storageAvailable ? localStorage.getItem(STORAGE_KEY) : null;
+  if (!serverAvailable && localRaw) {
+    const localState = readState(localRaw);
+    localState.documents = await loadDocumentFiles(localState.documents ?? []);
+    localState.fiscalNotes = await loadDocumentFiles(localState.fiscalNotes ?? []);
+    return localState;
+  }
   if (centralized) {
     let localDocuments = [];
     let localFiscalNotes = [];
