@@ -18,6 +18,31 @@ export function parseCurrency(value) {
   return Number(normalized);
 }
 
+export function calculateCostClosure(unitCost, payers, ticketValue) {
+  const cost = Number(unitCost);
+  const payerCount = Number(payers);
+  const value = Number(ticketValue);
+  if (
+    String(payers ?? "").trim() === ""
+    || String(ticketValue ?? "").trim() === ""
+    || !Number.isFinite(cost)
+    || cost < 0
+    || !Number.isFinite(payerCount)
+    || !Number.isInteger(payerCount)
+    || payerCount < 0
+    || !Number.isFinite(value)
+    || value < 0
+  ) return null;
+
+  const revenue = payerCount * value;
+  return {
+    revenue,
+    balance: revenue - cost,
+    coverage: cost > 0 ? (revenue / cost) * 100 : null,
+    costPerPayer: payerCount > 0 ? cost / payerCount : null,
+  };
+}
+
 export function staffShiftValue(role, shift) {
   if (shift !== "integral" && shift !== "meio-turno" && shift !== "meio-turno-manha") return null;
   const isDriver = String(role || "").toLocaleLowerCase("pt-BR").includes("motorista");

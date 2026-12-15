@@ -7,6 +7,7 @@ import {
   VISIT_DURATION_MINUTES,
   addMinutes,
   buildVisitTimeline,
+  calculateCostClosure,
   calculateVehicleOperatingCosts,
   directionsUrl,
   estimateVisitCosts,
@@ -29,6 +30,16 @@ test("converte valores em reais com formatos brasileiro e numérico", () => {
   assert.equal(parseCurrency("1000.50"), 1000.5);
   assert.equal(parseCurrency("1.000"), 1000);
   assert.ok(Number.isNaN(parseCurrency("")));
+});
+
+test("confronta custo da unidade com pagantes e valor arrecadado", () => {
+  const result = calculateCostClosure(10305.853354346667, 807, 40);
+  assert.equal(result.revenue, 32280);
+  assert.ok(Math.abs(result.balance - 21974.146645653333) < 0.000001);
+  assert.ok(Math.abs(result.coverage - 313.22) < 0.01);
+  assert.ok(Math.abs(result.costPerPayer - 12.77) < 0.01);
+  assert.equal(calculateCostClosure(-1, 807, 40), null);
+  assert.equal(calculateCostClosure(10305, "", 40), null);
 });
 
 test("inclui roteiros separados para formandos do 9º ano e ensino médio", () => {

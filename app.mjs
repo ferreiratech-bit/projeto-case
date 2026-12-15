@@ -2,6 +2,7 @@ import {
   DEFAULT_SCHEDULE,
   DEFAULT_PROGRAMS,
   addMinutes,
+  calculateCostClosure,
   calculateVehicleOperatingCosts,
   buildVisitTimeline,
   dateKey,
@@ -164,6 +165,7 @@ function makeDefaultState() {
     uniformTransactions: [],
     staffSchedules: [],
     closedStaffWeeks: [],
+    unitCostClosures: {},
     financeItems: [],
     utilityEstimates: [{
       id: "case-viver-energia-agua-2026-11",
@@ -238,6 +240,9 @@ function readState(raw = localStorage.getItem(STORAGE_KEY)) {
   if (parsed.closedStaffWeeks !== undefined && !Array.isArray(parsed.closedStaffWeeks)) {
     throw new Error("Os fechamentos semanais dos colaboradores estão incompletos.");
   }
+  if (parsed.unitCostClosures !== undefined && (!parsed.unitCostClosures || typeof parsed.unitCostClosures !== "object" || Array.isArray(parsed.unitCostClosures))) {
+    throw new Error("Os fechamentos de custeio das unidades estão incompletos.");
+  }
   if (parsed.fiscalNotes !== undefined && !Array.isArray(parsed.fiscalNotes)) {
     throw new Error("Os dados salvos para notas fiscais estão incompletos.");
   }
@@ -281,6 +286,7 @@ function readState(raw = localStorage.getItem(STORAGE_KEY)) {
       value: Number(entry.value || 0),
     })),
     closedStaffWeeks: parsed.closedStaffWeeks ?? defaults.closedStaffWeeks,
+    unitCostClosures: parsed.unitCostClosures ?? defaults.unitCostClosures,
     utilityEstimates: parsed.utilityEstimates ?? defaults.utilityEstimates,
     fiscalNotes: parsed.fiscalNotes ?? defaults.fiscalNotes,
     financeItems: (parsed.financeItems ?? defaults.financeItems)
@@ -719,6 +725,56 @@ function renderDashboard() {
     </section>`;
 }
 
+function unitCostClosurePreviewMarkup(unitCost, payers, ticketValue) {
+  const result = calculateCostClosure(unitCost, payers, ticketValue);
+  if (!result) {
+    return `<p class="unit-cost-closing-empty">Informe uma quantidade de pagantes e o valor por pagante.</p>`;
+  }
+  const balanceClass = result.balance >= 0 ? "unit-cost-closing-positive" : "unit-cost-closing-negative";
+  return `
+    <div class="unit-cost-closing-metrics">
+      <span><strong>${escapeHtml(formatCurrency(unitCost))}</strong>Custo desta unidade</span>
+      <span><strong>${escapeHtml(formatCurrency(result.revenue))}</strong>Montante arrecadado</span>
+      <span class="${balanceClass}"><strong>${escapeHtml(formatCurrency(Math.abs(result.balance)))}</strong>${result.balance >= 0 ? "Saldo acima do custo" : "Déficit em relação ao custo"}</span>
+      <span><strong>${result.coverage === null ? "Não calculável" : `${result.coverage.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}</strong>Cobertura do custo</span>
+      <span><strong>${result.costPerPayer === null ? "Não calculável" : escapeHtml(formatCurrency(result.costPerPayer))}</strong>Custo por pagante</span>
+    </div>`;
+}
+
+function updateUnitCostClosurePreview() {
+  const payers = $("#unit-cost-payers")?.value;
+  const ticketValue = $("#unit-cost-ticket")?.value;
+  const unitCost = Number($("#unit-cost-payers")?.dataset.cost || 0);
+  const preview = $("#unit-cost-closure-preview");
+  if (preview) preview.innerHTML = unitCostClosurePreviewMarkup(unitCost, payers, parseCurrency(ticketValue));
+}
+
+function saveUnitCostClosure(unitName) {
+  const payers = Number($("#unit-cost-payers")?.value);
+  const ticketValue = parseCurrency($("#unit-cost-ticket")?.value);
+  if (!Number.isInteger(payers) || payers <= 0) throw new Error("Informe uma quantidade inteira de pagantes maior que zero.");
+  if (!Number.isFinite(ticketValue) || ticketValue < 0) throw new Error("Informe um valor por pagante válido.");
+
+  state.unitCostClosures = state.unitCostClosures ?? {};
+  state.unitCostClosures[unitName] = {
+    payers,
+    ticketValue,
+    updatedAt: new Date().toISOString(),
+  };
+  persist();
+  renderPage(activePage);
+  notify("Fechamento do custeio lançado.");
+}
+
+function deleteUnitCostClosure(unitName) {
+  if (!confirmAction(`Excluir o fechamento do custeio de ${unitName}?`)) return;
+  state.unitCostClosures = state.unitCostClosures ?? {};
+  delete state.unitCostClosures[unitName];
+  persist();
+  renderPage(activePage);
+  notify("Fechamento do custeio excluído.");
+}
+
 function renderCaseSpace() {
   const unit = CASE_UNITS.find((entry) => entry.name === activeUnit);
   if (!unit) throw new Error("Unidade do complexo não encontrada.");
@@ -821,6 +877,23 @@ function renderCaseSpace() {
         <div class="table-wrap"><table class="data-table"><thead><tr><th>Descrição</th><th>Quantidade</th><th>Valor unitário</th><th>Valor total</th></tr></thead><tbody>${menuRows || `<tr><td colspan="4" class="table-empty">Nenhum custo lançado para esta unidade.</td></tr>`}</tbody></table></div>
         <p class="unit-module-note">O total acima reúne todos os custos do CASE VIVER cadastrados no relatório geral.</p>
       </section>`;
+  const savedClosure = state.unitCostClosures?.[unit.name];
+  const closurePayers = savedClosure?.payers ?? (unit.name === "Case Viver" ? 807 : "");
+  const closureTicket = savedClosure?.ticketValue ?? (unit.name === "Case Viver" ? 40 : "");
+  const closurePanel = isAgroUnit
+    ? ""
+    : `<section class="unit-module-panel unit-cost-closing-panel">
+        <div class="unit-module-heading"><div><span class="unit-module-icon meal-icon">◉</span><div><h2>Fechamento do custeio</h2><p>Confronte o custo da unidade com os pagantes e o montante arrecadado.</p></div></div></div>
+        <div class="unit-cost-closing-fields">
+          <div class="form-group"><label for="unit-cost-payers">QUANTIDADE DE PAGANTES</label><input class="field-input" id="unit-cost-payers" type="number" min="1" step="1" value="${escapeAttribute(closurePayers)}" data-cost="${escapeAttribute(menuProjection)}"></div>
+          <div class="form-group"><label for="unit-cost-ticket">VALOR POR PAGANTE (R$)</label><input class="field-input" id="unit-cost-ticket" type="number" min="0" step="0.01" value="${escapeAttribute(closureTicket)}" data-cost="${escapeAttribute(menuProjection)}"></div>
+        </div>
+        <div class="unit-cost-closing-preview" id="unit-cost-closure-preview">${unitCostClosurePreviewMarkup(menuProjection, closurePayers, closureTicket)}</div>
+        <div class="unit-cost-closing-actions">
+          <button class="button button-primary" data-action="save-unit-cost-closure" data-unit="${escapeAttribute(unit.name)}">Lançar fechamento</button>
+          <button class="button button-outline delete" data-action="delete-unit-cost-closure" data-unit="${escapeAttribute(unit.name)}" ${savedClosure ? "" : "disabled"}>Excluir fechamento</button>
+        </div>
+      </section>`;
   $("#page-case-space").innerHTML = `
     <section class="unit-page-hero ${unit.tone}">
       <button class="unit-back-link" data-nav="dashboard">← Voltar ao complexo</button>
@@ -830,6 +903,7 @@ function renderCaseSpace() {
     <div class="unit-module-grid">
       ${unitActivityPanels}
       ${costPanel}
+      ${closurePanel}
       ${unitStaffPanel}
     </div>
     <div class="unit-shared-links">${unitSharedLinks}</div>`;
@@ -3471,6 +3545,10 @@ function handleAction(button) {
       showEquipmentModal(null, activeUnit);
     } else if (action === "add-unit-menu") {
       showFinanceItemModal(null, activeUnit);
+    } else if (action === "save-unit-cost-closure") {
+      saveUnitCostClosure(button.dataset.unit);
+    } else if (action === "delete-unit-cost-closure") {
+      deleteUnitCostClosure(button.dataset.unit);
     } else if (action === "open-dairy-module") {
       activeUnit = "Case Agro";
       go("dairy");
@@ -3707,6 +3785,7 @@ function setupEvents() {
       if (target) target.textContent = `${total} minutos${total === 240 ? " · total correto" : ` · faltam/sobram ${Math.abs(240 - total)} min.`}`;
     }
     if (event.target.classList.contains("program-block-minutes")) updateProgramScheduleTotal();
+    if (event.target.id === "unit-cost-payers" || event.target.id === "unit-cost-ticket") updateUnitCostClosurePreview();
   });
   document.addEventListener("change", (event) => {
     if (event.target.closest("form")) scheduleFormImport();
