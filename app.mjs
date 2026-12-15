@@ -12,6 +12,7 @@ import {
   formatDate,
   monthKey,
   parseDate,
+  parseCurrency,
   refreshClosedStaffWeeks,
   summarizeExpenses,
   staffScheduleTotal,
@@ -480,6 +481,17 @@ function getProgram(visit) {
   return state.programs.find((program) => program.id === visit.programId) ?? null;
 }
 
+function visitClassification(visit) {
+  const program = getProgram(visit);
+  const programText = `${program?.stage || ""} ${visit.title || ""} ${visit.programId || ""}`.toLocaleLowerCase("pt-BR");
+  if (programText.includes("formando")) return "formandos";
+
+  const schoolName = `${visit.schoolName || getSchoolName(visit)}`.toLocaleLowerCase("pt-BR");
+  if (schoolName.includes("santa isabel")) return "santa-isabel";
+  if (schoolName.includes("viamopolis") || schoolName.includes("viamópolis")) return "viamopolis";
+  return "outras";
+}
+
 function getVisitSchedule(visit) {
   return visit.mode === "interleaved"
     ? state.settings.interleavedSchedule
@@ -693,6 +705,10 @@ function renderCaseSpace() {
   const visits = [...state.visits]
     .filter((visit) => visit.site === unit.name)
     .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+  const classificationFilter = $("#unit-visits-classification")?.value || "todos";
+  const historyVisits = visits.filter((visit) =>
+    classificationFilter === "todos" || visitClassification(visit) === classificationFilter
+  );
   const pupils = visits.reduce((sum, visit) => sum + Number(visit.students || 0), 0);
   const unitStaffIds = new Set(staff.map((person) => person.id));
   const closedWeeks = refreshClosedStaffWeeks(state.closedStaffWeeks || [], state.staffSchedules || [])
@@ -729,7 +745,7 @@ function renderCaseSpace() {
     const total = quantity * Number(item.unitCost || 0);
     return `<tr><td><strong>${escapeHtml(item.description || item.name)}</strong><small>${escapeHtml(item.category || "Alimentação")}</small></td><td>${quantity} ${escapeHtml(item.unit || "unidade")}</td><td>${escapeHtml(formatCurrency(item.unitCost))}</td><td><strong>${escapeHtml(formatCurrency(total))}</strong><div class="table-actions"><button class="table-action" data-action="edit-finance-item" data-id="${escapeAttribute(item.id)}">Editar</button><button class="table-action delete" data-action="delete-library" data-tab="financeItems" data-id="${escapeAttribute(item.id)}">Excluir</button></div></td></tr>`;
   }).join("");
-  const visitRows = visits.map((visit) => {
+  const visitRows = historyVisits.map((visit) => {
     const school = escapeHtml(visit.schoolName || getSchoolName(visit));
     const staffNames = (visit.staffAssignments ?? []).map((assignment) => getStaffName(assignment.staffId)).join(", ");
     return `<tr><td><strong>${escapeHtml(formatDate(visit.date, { day: "numeric", month: "short", year: "numeric" }))}</strong><small>${escapeHtml(visit.startTime)}–${escapeHtml(addMinutes(visit.startTime, 240))}</small></td><td><strong>${school}</strong><small>${escapeHtml(visit.title || "Visitação pedagógica")}</small></td><td>${Number(visit.students)} alunos</td><td>${escapeHtml(staffNames || "Equipe não atribuída")}</td><td>${statusPill(visit.status)}</td><td><button class="table-action" data-action="edit-visit" data-id="${escapeAttribute(visit.id)}">Abrir</button></td></tr>`;
@@ -750,8 +766,8 @@ function renderCaseSpace() {
   const unitActivityPanels = isAgroUnit
     ? ""
     : `<section class="unit-module-panel">
-        <div class="unit-module-heading"><div><span class="unit-module-icon">▦</span><div><h2>Histórico de visitações</h2><p>${visits.length} registro(s) desta unidade</p></div></div><div class="toolbar-group"><button class="button button-outline button-small" data-action="print-unit-visits" data-print-unit="${escapeAttribute(unit.name)}">▤ Imprimir histórico</button><button class="button button-primary button-small" data-action="new-visit">＋ Nova visitação</button></div></div>
-        <div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Visitação</th><th>Participantes</th><th>Equipe</th><th>Status</th><th>Ações</th></tr></thead><tbody>${visitRows || `<tr><td colspan="6" class="table-empty">Nenhuma visitação cadastrada para ${escapeHtml(unit.name)}.</td></tr>`}</tbody></table></div>
+        <div class="unit-module-heading"><div><span class="unit-module-icon">▦</span><div><h2>Histórico de visitações</h2><p>${historyVisits.length} registro(s) desta classificação</p></div></div><div class="toolbar-group"><select class="field-select filter-select" id="unit-visits-classification" aria-label="Classificar alunos do histórico"><option value="todos" ${classificationFilter === "todos" ? "selected" : ""}>Todos</option><option value="santa-isabel" ${classificationFilter === "santa-isabel" ? "selected" : ""}>Santa Isabel</option><option value="viamopolis" ${classificationFilter === "viamopolis" ? "selected" : ""}>Viamópolis</option><option value="formandos" ${classificationFilter === "formandos" ? "selected" : ""}>Formandos</option></select><button class="button button-outline button-small" data-action="print-unit-visits" data-print-unit="${escapeAttribute(unit.name)}">▤ Imprimir histórico</button><button class="button button-primary button-small" data-action="new-visit">＋ Nova visitação</button></div></div>
+        <div class="table-wrap"><table class="data-table"><thead><tr><th>Data</th><th>Visitação</th><th>Participantes</th><th>Equipe</th><th>Status</th><th>Ações</th></tr></thead><tbody>${visitRows || `<tr><td colspan="6" class="table-empty">${classificationFilter === "todos" ? `Nenhuma visitação cadastrada para ${escapeHtml(unit.name)}.` : "Nenhuma visitação encontrada para esta classificação."}</td></tr>`}</tbody></table></div>
       </section>
       <section class="unit-module-panel">
         <div class="unit-module-heading"><div><span class="unit-module-icon">▤</span><div><h2>Equipamentos</h2><p>${equipment.length} registro(s) nesta unidade</p></div></div><button class="button button-primary button-small" data-action="add-unit-equipment">＋ Incluir</button></div>
@@ -1317,7 +1333,7 @@ function renderFinance() {
       <td>${escapeHtml(note.invoiceNumber)}</td>
       <td>${escapeHtml(linkedDescription)}</td>
       <td><strong>${escapeHtml(formatCurrency(note.amount))}</strong></td>
-      <td><div class="table-actions"><button class="table-action" data-action="open-fiscal-note" data-id="${escapeAttribute(note.id)}">Abrir PDF</button><button class="table-action delete" data-action="delete-fiscal-note" data-id="${escapeAttribute(note.id)}">Excluir</button></div></td>
+      <td><div class="table-actions"><button class="table-action" data-action="open-fiscal-note" data-id="${escapeAttribute(note.id)}">Abrir PDF</button><button class="table-action" data-action="edit-fiscal-note" data-id="${escapeAttribute(note.id)}">Editar</button><button class="table-action delete" data-action="delete-fiscal-note" data-id="${escapeAttribute(note.id)}">Excluir</button></div></td>
     </tr>`;
   }).join("");
   const fiscalNotesTotal = fiscalNotes.reduce((sum, note) => sum + Number(note.amount || 0), 0);
@@ -1701,7 +1717,7 @@ function showVisitModal(visit = null, programId = null) {
   const body = `
     <div class="form-grid">
       <div class="form-divider">DADOS DA VISITAÇÃO</div>
-      ${selectField("Roteiro da proposta pedagógica", "programId", state.programs.map((program) => [program.id, `${program.stage} · ${program.age}`]), selectedProgram.id, { wide: true })}
+      ${selectField("Roteiro da proposta pedagógica", "programId", state.programs.map((program) => [program.id, program.id === "pre-3-a-4-anos" ? "Pré de 3 a 4 anos" : `${program.stage} · ${program.age}`]), selectedProgram.id, { wide: true })}
       <div class="form-group span-2"><div class="program-summary" id="selected-program-summary"><strong>${escapeHtml(selectedProgram.name)} · ${escapeHtml(selectedProgram.age)}</strong><span>${escapeHtml(selectedProgram.objective)}</span><ul>${selectedProgram.activities.slice(0, 3).map((activity) => `<li>${escapeHtml(activity)}</li>`).join("")}</ul></div></div>
       ${formField("Nome do grupo / turma", "title", current.title || selectedProgram.name, { placeholder: "Informe turma ou ano escolar quando confirmado", wide: true })}
       ${selectField("Escola cadastrada", "schoolId", schoolOptions, current.schoolId || "")}
@@ -2321,23 +2337,23 @@ function showUtilityEstimateModal(estimate = null) {
   });
 }
 
-function showFiscalNoteModal() {
+function showFiscalNoteModal(note = null) {
   const financeItemOptions = [
     ["", "Sem vínculo com lançamento"],
     ...state.financeItems.map((item) => [item.id, `${item.date ? formatDate(item.date) : "Sem data"} · ${item.description || item.name}`]),
   ];
   openModal({
-    title: "Cadastrar nota fiscal",
-    description: "Registre os dados da nota e anexe o arquivo PDF ou uma imagem.",
+    title: note ? "Editar nota fiscal" : "Cadastrar nota fiscal",
+    description: note ? "Atualize os dados da nota. Selecione outro arquivo apenas se quiser substituí-lo." : "Registre os dados da nota e anexe o arquivo PDF ou uma imagem.",
     body: `<div class="form-grid">
-      ${formField("Fornecedor", "supplier", "", { required: true, wide: true })}
-      ${formField("Número da nota", "invoiceNumber", "", { required: true })}
-      ${formField("Data de emissão", "date", todayKey(), { type: "date", required: true })}
-      ${formField("Valor total (R$)", "amount", "", { type: "number", min: 0, step: "0.01", required: true })}
-      ${selectField("Lançamento financeiro relacionado", "financeItemId", financeItemOptions, "")}
-      <div class="form-group span-2"><label for="field-invoiceFile">Arquivo da nota (PDF ou imagem)</label><input class="field-input" id="field-invoiceFile" name="invoiceFile" type="file" accept="application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic,.heif,.webp" required><small class="metric-caption">Anexe o PDF ou uma foto da nota para consultar posteriormente.</small></div>
+      ${formField("Fornecedor", "supplier", note?.supplier || "", { required: true, wide: true })}
+      ${formField("Número da nota", "invoiceNumber", note?.invoiceNumber || "", { required: true })}
+      ${formField("Data de emissão", "date", note?.date || todayKey(), { type: "date", required: true })}
+      ${formField("Valor total (R$)", "amount", note ? String(note.amount) : "", { placeholder: "Ex.: 1.000,00", required: true, help: "Aceita valores com ponto ou vírgula." })}
+      ${selectField("Lançamento financeiro relacionado", "financeItemId", financeItemOptions, note?.financeItemId || "")}
+      <div class="form-group span-2"><label for="field-invoiceFile">Arquivo da nota (PDF ou imagem)</label><input class="field-input" id="field-invoiceFile" name="invoiceFile" type="file" accept="application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic,.heif,.webp" ${note ? "" : "required"}><small class="metric-caption">${note ? `Arquivo atual: ${escapeHtml(note.name)}. Selecione outro arquivo somente para substituí-lo.` : "Anexe o PDF ou uma foto da nota para consultar posteriormente."}</small></div>
     </div>`,
-    submitLabel: "Salvar nota fiscal",
+    submitLabel: note ? "Salvar alterações" : "Salvar nota fiscal",
     onSubmit: "save-fiscal-note",
     wide: true,
   });
@@ -2363,7 +2379,7 @@ function handleSubmit(event) {
   if (handler === "save-fiscal-note") {
     const submitButton = form.querySelector('button[type="submit"]');
     submitButton.disabled = true;
-    saveFiscalNote(data).catch((error) => {
+    saveFiscalNote(data, form.dataset.recordId).catch((error) => {
       notify(error.message || "Não foi possível salvar a nota fiscal.", true);
       if (submitButton.isConnected) submitButton.disabled = false;
     });
@@ -2883,42 +2899,53 @@ function readFileAsDataUrl(file) {
   });
 }
 
-async function saveFiscalNote(data) {
+async function saveFiscalNote(data, id = "") {
   const file = data.invoiceFile;
-  if (!(file instanceof File) || !file.size) throw new Error("Selecione o arquivo da nota fiscal.");
-  const fileName = file.name.toLocaleLowerCase("pt-BR");
-  const isPdf = file.type === "application/pdf" || fileName.endsWith(".pdf");
-  const isImage = file.type.startsWith("image/") || /\.(?:jpe?g|png|heic|heif|webp)$/.test(fileName);
-  if (!isPdf && !isImage) throw new Error("O arquivo da nota fiscal deve ser PDF ou imagem.");
+  const existingNote = id ? state.fiscalNotes.find((item) => item.id === id) : null;
+  if (id && !existingNote) throw new Error("Nota fiscal não encontrada.");
+  const hasNewFile = file instanceof File && file.size > 0;
+  if (!hasNewFile && !existingNote) throw new Error("Selecione o arquivo da nota fiscal.");
+  let fileMetadata = {};
+  if (hasNewFile) {
+    const fileName = file.name.toLocaleLowerCase("pt-BR");
+    const isPdf = file.type === "application/pdf" || fileName.endsWith(".pdf");
+    const isImage = file.type.startsWith("image/") || /\.(?:jpe?g|png|heic|heif|webp)$/.test(fileName);
+    if (!isPdf && !isImage) throw new Error("O arquivo da nota fiscal deve ser PDF ou imagem.");
+    fileMetadata = {
+      name: file.name,
+      size: file.size,
+      type: isPdf ? "pdf" : "image",
+      dataUrl: await readFileAsDataUrl(file),
+    };
+  }
   const supplier = String(data.supplier || "").trim();
   const invoiceNumber = String(data.invoiceNumber || "").trim();
   const date = String(data.date || "");
   const parsedDate = parseDate(date);
-  const amount = Number(data.amount);
+  const amount = parseCurrency(data.amount);
   if (!supplier || !invoiceNumber) throw new Error("Informe o fornecedor e o número da nota fiscal.");
   if (!parsedDate || dateKey(parsedDate) !== date) throw new Error("Informe uma data de emissão válida.");
   if (!Number.isFinite(amount) || amount < 0) throw new RangeError("Informe um valor válido igual ou maior que zero.");
   const linkedItem = state.financeItems.find((item) => item.id === data.financeItemId);
   if (data.financeItemId && !linkedItem) throw new Error("O lançamento financeiro selecionado não foi encontrado.");
   const note = {
-    id: uid(),
+    ...(existingNote || {}),
+    id: existingNote?.id || uid(),
     supplier,
     invoiceNumber,
     date,
     amount,
     financeItemId: linkedItem?.id || "",
     financeDescription: linkedItem?.description || linkedItem?.name || "",
-    name: file.name,
-    size: file.size,
-    type: isPdf ? "pdf" : "image",
-    dataUrl: await readFileAsDataUrl(file),
+    ...fileMetadata,
   };
   await saveDocumentFile(note);
-  state.fiscalNotes.unshift(note);
+  if (existingNote) state.fiscalNotes = state.fiscalNotes.map((item) => item.id === id ? note : item);
+  else state.fiscalNotes.unshift(note);
   persist();
   closeModal();
   renderPage(activePage);
-  notify("Nota fiscal cadastrada.");
+  notify(existingNote ? "Nota fiscal atualizada." : "Nota fiscal cadastrada.");
 }
 
 async function deleteFiscalNote(id) {
@@ -3325,8 +3352,8 @@ async function openPdfFile(file) {
     if (!response.ok) throw new Error("O arquivo não está disponível neste computador.");
     const blob = await response.blob();
     const url = URL.createObjectURL(blob);
-    pdfWindow.opener = null;
     pdfWindow.location.replace(url);
+    pdfWindow.opener = null;
     window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
   } catch (error) {
     pdfWindow?.close();
@@ -3388,6 +3415,11 @@ function handleAction(button) {
       const note = state.fiscalNotes.find((item) => item.id === id);
       if (!note) throw new Error("Nota fiscal não encontrada.");
       openPdfFile(note).catch((error) => notify(error.message || "Não foi possível abrir a nota fiscal.", true));
+    } else if (action === "edit-fiscal-note") {
+      const note = state.fiscalNotes.find((item) => item.id === id);
+      if (!note) throw new Error("Nota fiscal não encontrada.");
+      showFiscalNoteModal(note);
+      editIdInModal(id);
     } else if (action === "delete-fiscal-note") {
       deleteFiscalNote(id).catch((error) => notify(error.message || "Não foi possível excluir a nota fiscal.", true));
     } else if (action === "edit-utility-estimate") {
@@ -3646,7 +3678,7 @@ function setupEvents() {
   document.addEventListener("change", (event) => {
     if (event.target.closest("form")) scheduleFormImport();
     if (event.target.id === "dairy-month") renderDairy();
-    if (event.target.id === "visits-status" || event.target.id === "maintenance-status") renderPage(activePage);
+    if (event.target.id === "visits-status" || event.target.id === "maintenance-status" || event.target.id === "unit-visits-classification") renderPage(activePage);
     if (event.target.id === "field-finance-category-filter") {
       financeCategoryFilter = event.target.value;
       renderFinance();

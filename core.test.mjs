@@ -11,6 +11,7 @@ import {
   directionsUrl,
   estimateVisitCosts,
   formatCsv,
+  parseCurrency,
   refreshClosedStaffWeeks,
   staffScheduleTotal,
   staffScheduleTotalsByPerson,
@@ -20,6 +21,15 @@ import {
   studentSplit,
   validateSchedule,
 } from "./core.mjs";
+
+test("converte valores em reais com formatos brasileiro e numérico", () => {
+  assert.equal(parseCurrency("1.000,00"), 1000);
+  assert.equal(parseCurrency("R$ 1.234,56"), 1234.56);
+  assert.equal(parseCurrency("1000"), 1000);
+  assert.equal(parseCurrency("1000.50"), 1000.5);
+  assert.equal(parseCurrency("1.000"), 1000);
+  assert.ok(Number.isNaN(parseCurrency("")));
+});
 
 test("inclui roteiros separados para formandos do 9º ano e ensino médio", () => {
   const ids = DEFAULT_PROGRAMS.map((program) => program.id);
@@ -269,14 +279,16 @@ test("confirma que a agenda padrão dura exatamente quatro horas", () => {
   assert.equal(DEFAULT_SCHEDULE.reduce((sum, block) => sum + block.minutes, 0), VISIT_DURATION_MINUTES);
 });
 
-test("mantém seis agendas pedagógicas editáveis de exatamente quatro horas", () => {
-  assert.equal(DEFAULT_PROGRAMS.length, 6);
+test("mantém sete agendas pedagógicas editáveis de exatamente quatro horas", () => {
+  assert.equal(DEFAULT_PROGRAMS.length, 7);
   for (const program of DEFAULT_PROGRAMS) {
     assert.equal(validateSchedule(program.schedule), true, program.name);
     assert.equal(program.schedule.reduce((sum, block) => sum + block.minutes, 0), VISIT_DURATION_MINUTES);
   }
   const longTrail = DEFAULT_PROGRAMS.find((program) => program.id === "fundamental-ii-viver");
   assert.equal(longTrail.schedule.find((block) => block.id === "fund2-trilha").minutes, 40);
+  const preProgram = DEFAULT_PROGRAMS.find((program) => program.id === "pre-3-a-4-anos");
+  assert.equal(preProgram.age, "3 a 4 anos");
 });
 
 test("impede publicar uma agenda com duração diferente de quatro horas", () => {

@@ -1,5 +1,23 @@
 export const VISIT_DURATION_MINUTES = 240;
 
+export function parseCurrency(value) {
+  const normalized = String(value ?? "")
+    .trim()
+    .replace(/\s|R\$/gi, "");
+  if (!normalized) return Number.NaN;
+
+  if (normalized.includes(",")) {
+    const integerAndDecimal = normalized.replace(/\./g, "").replace(",", ".");
+    return Number(integerAndDecimal);
+  }
+
+  if (/^\d{1,3}(?:\.\d{3})+$/.test(normalized)) {
+    return Number(normalized.replace(/\./g, ""));
+  }
+
+  return Number(normalized);
+}
+
 export function staffShiftValue(role, shift) {
   if (shift !== "integral" && shift !== "meio-turno" && shift !== "meio-turno-manha") return null;
   const isDriver = String(role || "").toLocaleLowerCase("pt-BR").includes("motorista");
@@ -482,6 +500,14 @@ export const DEFAULT_PROGRAMS = [
     ],
   },
 ];
+
+DEFAULT_PROGRAMS.splice(1, 0, {
+  ...DEFAULT_PROGRAMS[0],
+  id: "pre-3-a-4-anos",
+  name: "Pré · trilha curta",
+  stage: "Pré",
+  age: "3 a 4 anos",
+});
 
 export function parseDate(date) {
   const [year, month, day] = String(date || "").split("-").map(Number);

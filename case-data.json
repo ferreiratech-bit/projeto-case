@@ -1,6 +1,4 @@
 {
-  "fields": {},
-  "formData": {},
   "version": 2,
   "seedRevision": 1,
   "visits": [
@@ -843,54 +841,12 @@
       }
     },
     {
-      "id": "bbae684e-2799-4f3d-8620-7fc93d55e485",
-      "title": "Educação Infantil · trilha curta",
-      "programId": "educacao-infantil",
-      "mode": "program",
-      "schoolId": "24e0e8ef-8af2-4404-86c9-08328cd88196",
-      "schoolName": "CESI JUNIOR-Santa Isabel",
-      "site": "Case Viver",
-      "date": "2026-11-27",
-      "startTime": "08:00",
-      "students": 19,
-      "status": "concluída",
-      "notes": "",
-      "staffAssignments": [
-        {
-          "staffId": "ea2d3989-4e6b-47d9-a7fc-e957c78496cc",
-          "hours": 4
-        },
-        {
-          "staffId": "cba63ba3-84d3-4860-981c-a5ebb1473152",
-          "hours": 4
-        },
-        {
-          "staffId": "d6240f5c-4bc6-4158-90b4-7f72b8ff991f",
-          "hours": 4
-        },
-        {
-          "staffId": "90cf0a97-51c5-4863-b839-61854d8417ad",
-          "hours": 4
-        },
-        {
-          "staffId": "0531a507-0b5d-4645-8dc9-6072c7d35a01",
-          "hours": 4
-        }
-      ],
-      "vehicleIds": [
-        "0983bbb6-5d5a-473e-a258-be38d37930ca"
-      ],
-      "vehicleCounts": {
-        "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
-      }
-    },
-    {
       "id": "5e2d9fca-95d0-4091-a26a-8689c53c9d29",
       "title": "Educação Infantil · trilha curta",
       "programId": "educacao-infantil",
       "mode": "program",
-      "schoolId": "24e0e8ef-8af2-4404-86c9-08328cd88196",
-      "schoolName": "CESI JUNIOR-Santa Isabel",
+      "schoolId": "6ec88afd-dccf-48e0-ae1c-4d3a994febbc",
+      "schoolName": "CESI  Viamopolis Junior-Educação Infantil",
       "site": "Case Viver",
       "date": "2026-11-27",
       "startTime": "13:30",
@@ -924,6 +880,32 @@
       ],
       "vehicleCounts": {
         "0983bbb6-5d5a-473e-a258-be38d37930ca": 1
+      }
+    },
+    {
+      "id": "5b57fb8e-662a-443b-ad37-b07f13f33a0d",
+      "title": "Pré · trilha curta",
+      "programId": "pre-3-a-4-anos",
+      "mode": "program",
+      "schoolId": "815588bb-a933-422c-9ed1-c0cea0547859",
+      "schoolName": "CESI-Santa Isabel",
+      "site": "Case Viver",
+      "date": "2026-11-27",
+      "startTime": "13:30",
+      "students": 32,
+      "status": "concluída",
+      "notes": "",
+      "staffAssignments": [
+        {
+          "staffId": "8852e79d-0fae-4b2c-bda8-c0d32c9f3157",
+          "hours": 4
+        }
+      ],
+      "vehicleIds": [
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f"
+      ],
+      "vehicleCounts": {
+        "9ed49045-ef08-41dd-8808-d3fe7350b55f": 1
       }
     },
     {
@@ -1572,6 +1554,74 @@
         },
         {
           "id": "formmedio-encerramento",
+          "label": "Organização e encerramento",
+          "minutes": 10,
+          "kind": "shared"
+        }
+      ]
+    },
+    {
+      "id": "pre-3-a-4-anos",
+      "name": "Pré · trilha curta",
+      "stage": "Pré",
+      "age": "3 a 4 anos",
+      "site": "Case Viver",
+      "durationMinutes": 240,
+      "objective": "Cuidar, brincar e educar.",
+      "introduction": "Experiências de educação infantil relacionadas aos campos de experiência da BNCC.",
+      "activities": [
+        "Acolhida, organização de pertences, banheiro e água.",
+        "Orientações para a visita e segurança da turma.",
+        "Trilha curta: observação de árvores e arbustos; observação de insetos com lupas e escuta das aves.",
+        "Descida em direção ao lago e observação de borboletas; volta ao lago com paradas para conversar sobre plantas e insetos.",
+        "Registro das percepções em forma de desenho, na área da figueira.",
+        "Lanche e brincadeiras nos espaços disponíveis: brinquedos, quadra de areia e petecas."
+      ],
+      "schedule": [
+        {
+          "id": "infantil-chegada",
+          "label": "Chegada, pertences, banheiro e água",
+          "minutes": 10,
+          "kind": "shared"
+        },
+        {
+          "id": "infantil-orientacao",
+          "label": "Acolhida e orientações de segurança",
+          "minutes": 10,
+          "kind": "shared"
+        },
+        {
+          "id": "infantil-trilha",
+          "label": "Trilha curta: árvores, arbustos, insetos e aves",
+          "minutes": 50,
+          "kind": "program"
+        },
+        {
+          "id": "infantil-lago",
+          "label": "Lago: observação de plantas, insetos e borboletas",
+          "minutes": 50,
+          "kind": "program"
+        },
+        {
+          "id": "infantil-desenho",
+          "label": "Registro em desenho na área da figueira",
+          "minutes": 35,
+          "kind": "program"
+        },
+        {
+          "id": "infantil-lanche",
+          "label": "Lanche e hidratação",
+          "minutes": 20,
+          "kind": "shared"
+        },
+        {
+          "id": "infantil-recreacao",
+          "label": "Brincadeiras e espaços disponíveis",
+          "minutes": 55,
+          "kind": "program"
+        },
+        {
+          "id": "infantil-encerramento",
           "label": "Organização e encerramento",
           "minutes": 10,
           "kind": "shared"
@@ -3644,7 +3694,7 @@
       "supplier": "Focatto Distribuidora de Alimentos Ltda",
       "invoiceNumber": "001.277.369",
       "date": "2026-11-12",
-      "amount": 2.47,
+      "amount": 2470,
       "financeItemId": "",
       "financeDescription": "",
       "name": "WhatsApp Image 2026-12-11 at 07.29.12.jpeg",
@@ -3852,5 +3902,7 @@
       "oilAndFiltersCostPerKm": 0.09,
       "mechanicalMaintenanceCostPerKm": 1
     }
-  }
+  },
+  "fields": {},
+  "formData": {}
 }
