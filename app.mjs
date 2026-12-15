@@ -315,6 +315,7 @@ let calendarMonth = parseDate(`${monthKey(new Date())}-01`);
 let reportArea = "expenses";
 let reportFrom = startOfMonth();
 let reportTo = endOfMonth();
+let reportVisitClassification = "todos";
 let reportData = { columns: [], rows: [], stats: [] };
 let libraryQuery = "";
 let financeCategoryFilter = "all";
@@ -490,6 +491,15 @@ function visitClassification(visit) {
   if (schoolName.includes("santa isabel")) return "santa-isabel";
   if (schoolName.includes("viamopolis") || schoolName.includes("viamópolis")) return "viamopolis";
   return "outras";
+}
+
+function visitClassificationLabel(classification) {
+  return {
+    todos: "Todos",
+    "santa-isabel": "Santa Isabel",
+    viamopolis: "Viamópolis",
+    formandos: "Formandos",
+  }[classification] ?? "Todos";
 }
 
 function getVisitSchedule(visit) {
@@ -1404,7 +1414,10 @@ function setReportData() {
   const withinRange = (value) => value && value >= reportFrom && value <= reportTo;
   if (reportArea === "visits") {
     columns = ["Data", "Horário", "Escola", "Grupo", "Alunos", "Status", "Equipe", "Horas de equipe"];
-    const visits = state.visits.filter((visit) => withinRange(visit.date)).sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
+    const visits = state.visits
+      .filter((visit) => withinRange(visit.date))
+      .filter((visit) => reportVisitClassification === "todos" || visitClassification(visit) === reportVisitClassification)
+      .sort((a, b) => `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`));
     rows = visits.map((visit) => [
       visit.date, visit.startTime, visit.schoolName || getSchoolName(visit), visit.title || "Visitação pedagógica",
       visit.students, statusLabel(visit.status),
@@ -1561,7 +1574,7 @@ function renderReports() {
   const periodLabel = reportArea === "expenses" ? "Acumulado geral" : `${formatDate(reportFrom)} a ${formatDate(reportTo)}`;
   $("#page-reports").innerHTML = `
     ${heading("ACOMPANHAMENTO ADMINISTRATIVO", "Relatórios", "Selecione uma área para preparar, imprimir ou exportar somente os dados necessários.", pageActions({ report: true }))}
-    <div class="report-header-print"><strong>Case Viver · ${escapeHtml(headingText)}</strong><p>Período: ${escapeHtml(periodLabel)} · Emitido em ${escapeHtml(formatDate(todayKey()))}</p></div>
+    <div class="report-header-print"><strong>Case Viver · ${escapeHtml(headingText)}</strong><p>Período: ${escapeHtml(periodLabel)}${reportArea === "visits" ? ` · Classificação: ${escapeHtml(visitClassificationLabel(reportVisitClassification))}` : ""} · Emitido em ${escapeHtml(formatDate(todayKey()))}</p></div>
     <div class="report-controls">
       <div class="form-group"><label for="report-area">ÁREA DO RELATÓRIO</label><select class="field-select" id="report-area">${[
         ["visits", "Visitações"], ["maintenance", "Manutenção"], ["equipment", "Equipamentos"],
@@ -1572,6 +1585,11 @@ function renderReports() {
         ? `<div class="form-group"><span class="field-label">PERÍODO</span><strong>Acumulado geral</strong></div>`
         : `<div class="form-group"><label for="report-from">DE</label><input class="field-input" id="report-from" type="date" value="${escapeAttribute(reportFrom)}"></div>
       <div class="form-group"><label for="report-to">ATÉ</label><input class="field-input" id="report-to" type="date" value="${escapeAttribute(reportTo)}"></div>`}
+      ${reportArea === "visits"
+        ? `<div class="form-group"><label for="report-visitation-classification">STATUS / TIPO</label><select class="field-select" id="report-visitation-classification">${[
+          ["todos", "Todos"], ["santa-isabel", "Santa Isabel"], ["viamopolis", "Viamópolis"], ["formandos", "Formandos"],
+        ].map(([value, name]) => `<option value="${value}" ${reportVisitClassification === value ? "selected" : ""}>${name}</option>`).join("")}</select></div>`
+        : ""}
       <button class="button button-primary" data-action="refresh-report">Gerar relatório</button>
     </div>
     <div class="report-summary">${reportData.stats.map(([name, value]) => `<span class="report-stat${name === "Custo total acumulado" ? " report-stat-total" : ""}"><strong>${escapeHtml(value)}</strong>${escapeHtml(name)}</span>`).join("")}</div>
@@ -3190,6 +3208,7 @@ function exportReport() {
   const rows = [
     [`${state.settings.name} · ${PAGE_TITLES.reports}`],
     [`Área: ${reportArea}`, `Período: ${reportArea === "expenses" ? "Acumulado geral" : `${reportFrom} a ${reportTo}`}`],
+    ...(reportArea === "visits" ? [["Classificação", visitClassificationLabel(reportVisitClassification)]] : []),
     ...(reportArea === "expenses" ? [["Resumo", "Valor"], ...reportData.stats] : []),
     reportData.columns,
     ...reportData.rows,
@@ -3322,6 +3341,7 @@ function saveReportFilters() {
   if (from && to && from > to) throw new Error("A data inicial do relatório deve anteceder a data final.");
   reportFrom = from;
   reportTo = to;
+  if (reportArea === "visits") reportVisitClassification = $("#report-visitation-classification").value;
   renderReports();
 }
 
