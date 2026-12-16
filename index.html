@@ -102,6 +102,8 @@
 
     <script>
       let camposTimer;
+      let camposVersion = 0;
+      let camposPendentes = false;
       const chaveCamposLocais = "case-vivo.admin.campos.v1";
 
       function lerCamposLocais() {
@@ -127,16 +129,34 @@
           }
         });
         salvarCamposLocais(campos);
-        fetch("/api/importar", {
+        return campos;
+      }
+
+      function enviarCampos(campos, keepalive = false) {
+        return fetch("/api/importar", {
           method: "POST",
           headers: { "Content-Type": "application/json; charset=utf-8" },
           body: JSON.stringify({ fields: campos }),
-        }).catch(() => {});
+          keepalive,
+        }).then(async (resposta) => {
+          const resultado = await resposta.json().catch(() => ({}));
+          if (!resposta.ok || !resultado.saved) {
+            throw new Error(resultado.error || "O servidor não confirmou o salvamento dos campos.");
+          }
+        });
       }
 
       function agendarSalvarCampos() {
         clearTimeout(camposTimer);
-        camposTimer = setTimeout(coletarCampos, 500);
+        const versao = ++camposVersion;
+        camposPendentes = true;
+        const campos = coletarCampos();
+        camposTimer = setTimeout(() => {
+          camposTimer = null;
+          enviarCampos(campos).then(() => {
+            if (versao === camposVersion) camposPendentes = false;
+          }).catch((erro) => console.error("Não foi possível salvar os campos do formulário:", erro));
+        }, 500);
       }
 
       function preencherCampos(campos = {}) {
@@ -158,6 +178,16 @@
         if (evento.target.closest("form")) agendarSalvarCampos();
       });
       document.addEventListener("submit", agendarSalvarCampos);
+      window.addEventListener("pagehide", () => {
+        if (!camposPendentes) return;
+        clearTimeout(camposTimer);
+        camposTimer = null;
+        const campos = coletarCampos();
+        const versao = camposVersion;
+        enviarCampos(campos, true).then(() => {
+          if (versao === camposVersion) camposPendentes = false;
+        }).catch((erro) => console.error("Não foi possível finalizar o salvamento dos campos:", erro));
+      });
 
       preencherCampos(lerCamposLocais());
       fetch("/api/data", { cache: "no-store" })

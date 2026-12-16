@@ -2,6 +2,7 @@ import {
   DEFAULT_SCHEDULE,
   DEFAULT_PROGRAMS,
   addMinutes,
+  assertUniqueStaffSchedule,
   calculateCostClosure,
   calculateVehicleOperatingCosts,
   buildVisitTimeline,
@@ -393,6 +394,8 @@ async function loadDocumentFiles(documents) {
   }
 }
 
+let centralizedSaveQueue = Promise.resolve();
+
 function persist() {
   const documents = state.documents ?? [];
   const fiscalNotes = state.fiscalNotes ?? [];
@@ -415,15 +418,19 @@ function persist() {
     throw new Error(`Não foi possível salvar neste navegador: ${error.message}`);
   }
 
-  fetch("/api/data", {
-    method: "POST",
-    headers: { "Content-Type": "application/json; charset=utf-8" },
-    body: serialized,
-  }).then(async (response) => {
+  const save = centralizedSaveQueue.then(async () => {
+    const response = await fetch("/api/data", {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: serialized,
+    });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.saved) throw new Error(result.error || "o servidor não confirmou o salvamento centralizado");
+    if (!response.ok || !result.saved) {
+      throw new Error(result.error || "o servidor não confirmou o salvamento centralizado");
+    }
     updateStorageStatus(true);
-  }).catch((error) => {
+  });
+  centralizedSaveQueue = save.catch((error) => {
     updateStorageStatus(false);
     console.error("Não foi possível atualizar os dados centralizados:", error);
   });
@@ -2746,6 +2753,7 @@ function saveStaffSchedule(data, id) {
     value,
     signature: String(data.signature || "").trim(),
   };
+  assertUniqueStaffSchedule(state.staffSchedules, record, id);
   const existing = state.staffSchedules.find((item) => item.id === id);
   if (existing) Object.assign(existing, record);
   else state.staffSchedules.push(record);
@@ -3984,6 +3992,11 @@ async function loadSharedState() {
 async function init() {
   if (!storageAvailable) throw new Error("O armazenamento local está indisponível neste navegador. Abra o painel em um navegador padrão e confirme as configurações de privacidade.");
   state = await loadSharedState();
+  const refreshedClosures = refreshClosedStaffWeeks(state.closedStaffWeeks || [], state.staffSchedules || []);
+  if (JSON.stringify(refreshedClosures) !== JSON.stringify(state.closedStaffWeeks || [])) {
+    state.closedStaffWeeks = refreshedClosures;
+    persist();
+  }
   setupEvents();
   updateHeader();
   renderPage(activePage);

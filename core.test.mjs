@@ -6,6 +6,7 @@ import {
   DEFAULT_PROGRAMS,
   VISIT_DURATION_MINUTES,
   addMinutes,
+  assertUniqueStaffSchedule,
   buildVisitTimeline,
   calculateCostClosure,
   calculateVehicleOperatingCosts,
@@ -73,6 +74,21 @@ test("calcula o valor do colaborador e do motorista por turno", () => {
   assert.equal(staffShiftValue("motorista de apoio", "meio-turno"), 110);
   assert.equal(staffShiftValue("motorista de apoio", "meio-turno-manha"), 110);
   assert.equal(staffShiftValue("Motorista", ""), null);
+});
+
+test("rejeita lançamentos duplicados da mesma pessoa, data e turno, mas permite editar o existente", () => {
+  const entries = [{
+    id: "schedule-1",
+    staffId: "person-1",
+    staffName: "Ana",
+    date: "2030-01-07",
+    shift: "meio-turno",
+  }];
+  const candidate = { ...entries[0], id: "schedule-2" };
+
+  assert.throws(() => assertUniqueStaffSchedule(entries, candidate), /Já existe um lançamento/);
+  assert.doesNotThrow(() => assertUniqueStaffSchedule(entries, entries[0], entries[0].id));
+  assert.doesNotThrow(() => assertUniqueStaffSchedule(entries, { ...candidate, date: "2030-01-08" }));
 });
 
 test("soma apenas os lançamentos dentro da semana selecionada", () => {

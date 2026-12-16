@@ -50,6 +50,18 @@ export function staffShiftValue(role, shift) {
   return shift === "integral" ? 150 : 75;
 }
 
+export function assertUniqueStaffSchedule(entries, candidate, excludeId = "") {
+  const duplicate = entries.find((entry) =>
+    entry.id !== excludeId
+    && entry.staffId === candidate.staffId
+    && entry.date === candidate.date
+    && entry.shift === candidate.shift
+  );
+  if (duplicate) {
+    throw new Error(`Já existe um lançamento para ${candidate.staffName} em ${candidate.date} neste turno.`);
+  }
+}
+
 export function staffScheduleTotal(entries, fromDate, toDate) {
   return entries
     .filter((entry) => entry.date >= fromDate && entry.date <= toDate)

@@ -9,7 +9,7 @@ O Node.js já instalado é suficiente — não é necessário baixar pacotes.
 1. Abra um terminal na pasta `projeto-case`.
 2. Execute `npm run start`.
 3. Abra `http://127.0.0.1:4173` no navegador.
-4. Os registros ficam centralizados em `case-data.json` e não dependem mais do navegador de origem.
+4. Os registros ficam centralizados em `case-data.json`; rascunhos de formulários também são guardados imediatamente no navegador e enviados ao servidor em seguida. Ao abrir, o painel recalcula fechamentos semanais pelas escalas e impede duplicar o mesmo colaborador, data e turno.
 5. Em outro computador da mesma rede, abra `http://IP-DO-SERVIDOR:4173` (descubra o IP com `ipconfig` no Windows). Libere a porta 4173 no firewall do computador servidor se ela for bloqueada.
 6. Todos os computadores devem usar exatamente o mesmo endereço IP para evitar cópias locais divergentes.
 7. Para parar o site, pressione `Ctrl+C` no terminal.
@@ -42,6 +42,14 @@ Também é possível iniciar com `node server.mjs`.
 - Os roteiros têm agendas iniciais de 240 minutos. Os tempos por atividade (exceto a indicação aproximada de 40 minutos para a trilha longa) são sugestões editáveis e devem ser confirmados com a Diretoria. O roteiro integrado de dois grupos tem agenda própria nas configurações.
 - O documento pedagógico informa quatro horas de visitação, enquanto os turnos nele descritos (`8h30–12h` e `13h30–17h`) abrangem três horas e meia. Confirme com a Diretoria o horário de funcionamento antes de publicar uma agenda definitiva.
 - Antes do primeiro uso, configure os endereços das unidades e das escolas, confira os espaços e os equipamentos, valide a equipe e faça uma cópia de segurança dos dados.
+
+### Rotina de backup e restauração
+
+1. Ao fim de cada dia de lançamentos — e antes de mudanças importantes — abra **Configurações** e clique em **Baixar arquivo JSON**.
+2. Guarde o arquivo `.json` em outro local seguro, como uma pasta sincronizada ou unidade externa. Se baixar mais de uma cópia no mesmo dia, renomeie cada uma com data e hora.
+3. Para restaurar, primeiro baixe um backup do estado atual. Depois, em **Configurações**, clique em **Restaurar arquivo JSON** e escolha a cópia desejada.
+4. Confirme a substituição, aguarde a mensagem de sucesso e confira se o indicador mostra **Dados compartilhados em todos os computadores**. Recarregue o painel e valide os totais e registros principais.
+5. A restauração substitui todos os dados atuais; não combina backups. Se faltarem apenas alguns registros, não restaure uma cópia antiga sem antes comparar, pois alterações posteriores podem ser perdidas.
 
 Para uso centralizado por um administrador, com acesso em vários computadores, autenticação e dados compartilhados, será necessária uma etapa posterior de instalação de banco de dados, hospedagem privada e controle de acesso.
 

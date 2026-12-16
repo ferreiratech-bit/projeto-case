@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
-import { readFile, realpath, rename, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -7,7 +8,7 @@ const root = await realpath(path.dirname(fileURLToPath(import.meta.url)));
 const host = process.env.HOST || "0.0.0.0";
 const port = Number(process.env.PORT) || 4173;
 const dataFile = path.join(root, "case-data.json");
-const dataTempFile = `${dataFile}.tmp`;
+let dataWriteQueue = Promise.resolve();
 const types = new Map([
   [".html", "text/html; charset=utf-8"],
   [".css", "text/css; charset=utf-8"],
@@ -20,6 +21,46 @@ const types = new Map([
   [".pdf", "application/pdf"],
   [".ico", "image/x-icon"],
 ]);
+
+async function readExistingData() {
+  try {
+    return JSON.parse(await readFile(dataFile, "utf8"));
+  } catch (error) {
+    if (error?.code === "ENOENT") return {};
+    throw error;
+  }
+}
+
+function saveData(method, payload) {
+  const operation = dataWriteQueue.then(async () => {
+    let dataToSave = payload;
+    if (method === "POST") {
+      const existing = await readExistingData();
+      dataToSave = {
+        ...existing,
+        ...payload,
+        ...(payload.fields || payload.formData ? { formData: payload.fields ?? payload.formData } : {}),
+      };
+    }
+    if (method === "PUT") {
+      const existing = await readExistingData();
+      if (existing.formData && !dataToSave.formData) {
+        dataToSave = { ...dataToSave, formData: existing.formData };
+      }
+    }
+
+    const tempFile = `${dataFile}.${randomUUID()}.tmp`;
+    try {
+      await writeFile(tempFile, JSON.stringify(dataToSave, null, 2), "utf8");
+      await rename(tempFile, dataFile);
+    } catch (error) {
+      await rm(tempFile, { force: true });
+      throw error;
+    }
+  });
+  dataWriteQueue = operation.catch(() => {});
+  return operation;
+}
 
 const server = createServer(async (request, response) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
@@ -56,23 +97,7 @@ const server = createServer(async (request, response) => {
         if (Buffer.concat(chunks).length > 50 * 1024 * 1024) throw new Error("Arquivo excede o limite de 50 MB.");
         const raw = Buffer.concat(chunks).toString("utf8");
         const payload = JSON.parse(raw);
-        let dataToSave = payload;
-        if (request.method === "POST") {
-          let existing = {};
-          try { existing = JSON.parse(await readFile(dataFile, "utf8")); } catch {}
-          dataToSave = {
-            ...existing,
-            ...payload,
-            ...(payload.fields || payload.formData ? { formData: payload.fields ?? payload.formData } : {}),
-          };
-        }
-        if (request.method === "PUT") {
-          let existing = {};
-          try { existing = JSON.parse(await readFile(dataFile, "utf8")); } catch {}
-          if (existing.formData && !dataToSave.formData) dataToSave = { ...dataToSave, formData: existing.formData };
-        }
-        await writeFile(dataTempFile, JSON.stringify(dataToSave, null, 2), "utf8");
-        await rename(dataTempFile, dataFile);
+        await saveData(request.method, payload);
         response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
         response.end(JSON.stringify({ saved: true }));
       } catch (error) {
